@@ -27,6 +27,12 @@ interface Geo {
   sh: number;
 }
 
+function innerHeightFloored(wrap: HTMLElement): number {
+  const r = wrap.getBoundingClientRect();
+  const sbH = Math.max(0, wrap.offsetHeight - wrap.clientHeight);
+  return r.height > 0 ? Math.max(0, Math.floor(r.height - sbH)) : wrap.clientHeight;
+}
+
 function geo(wrap: HTMLElement, canvas: HTMLElement): Geo {
   return {
     ox: canvas.offsetLeft,
@@ -96,7 +102,7 @@ export function GraphCamera({
     if (!wrap || !canvas || !root) return;
     const g = geo(wrap, canvas);
     const { layout: l, scale: s, pad: p, meta: m, obscuredRight: obs } = live.current;
-    root.style.setProperty('--vh', `${g.vh}px`);
+    root.style.setProperty('--vh', `${innerHeightFloored(wrap)}px`);
     root.style.setProperty('--obs', `${obs}px`);
 
     // minimap: visible when there is something to scroll to
@@ -243,7 +249,12 @@ export function GraphCamera({
     const wrap = wrapRef.current;
     if (!wrap) return;
     wrap.addEventListener('scroll', schedule, { passive: true });
-    const ro = new ResizeObserver(schedule);
+    const onResize = () => {
+      // Keep --vh synced immediately on shrink so the minimap never lags past the bottom edge for a frame.
+      if (rootRef.current) rootRef.current.style.setProperty('--vh', `${innerHeightFloored(wrap)}px`);
+      schedule();
+    };
+    const ro = new ResizeObserver(onResize);
     ro.observe(wrap);
     if (canvasRef.current) ro.observe(canvasRef.current);
     return () => {

@@ -38,6 +38,19 @@
   letter-spacing: 0;
   color: var(--text-2);
 }
+.px-feed .px-tools {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.px-feed .px-tools b {
+  color: var(--peer);
+}
 .px-title .live-dot {
   width: 5px;
   height: 5px;

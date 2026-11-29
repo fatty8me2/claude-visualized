@@ -156,8 +156,13 @@ export class BackdropEngine {
 
   private resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = this.wrap.clientWidth;
-    const h = this.wrap.clientHeight;
+    // Floor the inner viewport so subpixel rounding on clientWidth/clientHeight can never make the
+    // sticky canvas overflow .graph-wrap and bounce scrollbars on/off every frame.
+    const r = this.wrap.getBoundingClientRect();
+    const sbW = Math.max(0, this.wrap.offsetWidth - this.wrap.clientWidth);
+    const sbH = Math.max(0, this.wrap.offsetHeight - this.wrap.clientHeight);
+    const w = r.width > 0 ? Math.max(0, Math.floor(r.width - sbW)) : this.wrap.clientWidth;
+    const h = r.height > 0 ? Math.max(0, Math.floor(r.height - sbH)) : this.wrap.clientHeight;
     if (w === this.w && h === this.h && dpr === this.dpr) return;
     this.w = w;
     this.h = h;

@@ -64,6 +64,29 @@
   box-shadow: 0 0 6px var(--ok);
 }
 
+/* session running tool call total */
+.log-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--peer) 38%, var(--line-2));
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--peer) 8%, var(--bg));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.log-tools .icon {
+  color: var(--peer);
+}
+.log-tools b {
+  font-weight: 600;
+  color: var(--text);
+}
+
 /* filter chips: each group glows in its own hue when on */
 .log .log-kinds > button {
   --g: var(--opus);
@@ -108,6 +131,7 @@
 .log .log-body {
   position: relative;
   padding: 4px 0;
+  overflow-x: hidden;
 }
 .log .log-row {
   --kc: var(--faint);
@@ -263,7 +287,7 @@
 @keyframes log-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;

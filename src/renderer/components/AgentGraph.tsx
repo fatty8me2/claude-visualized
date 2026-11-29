@@ -356,6 +356,8 @@ const MANY_RUNNING = 16;
 /** overview `fill`: compact cards may grow to this scale, and the gap between generations by this many px */
 const FILL_MAX_SCALE = 1.2;
 const FILL_MAX_GAP = 34;
+/** reserve room for the custom 10px scrollbar (theme.css) + 2px slack so fit-to-width never oscillates scrollbars on/off */
+const SCROLLBAR_GUTTER = 12;
 const NO_GROUPS: ReadonlySet<string> = new Set();
 
 /** the card is fully inside the free part of the panel */
@@ -428,11 +430,15 @@ export function AgentGraph({
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    // Changes under 2 px (sub-pixel rounding) do not re-flow the tree. An overview panel measures its full size, scrollbars
-    // included: otherwise a scrollbar appearing narrows it, the tree re-flows, the scrollbar goes, and it starts over (shaking).
+    // Changes under 2 px (sub-pixel rounding) do not re-flow the tree. Measure the full outer box (scrollbars
+    // included, floored) in both overview and single-session views: otherwise a scrollbar appearing narrows the
+    // container, the tree re-fits/re-flows, the scrollbar disappears, and it oscillates every frame.
     const measure = () => {
-      setWrapW((w) => steadySize(w, embedded ? el.offsetWidth : el.clientWidth));
-      setWrapH((h) => steadySize(h, embedded ? el.offsetHeight : el.clientHeight));
+      const r = el.getBoundingClientRect();
+      const nextW = r.width > 0 ? Math.max(0, Math.floor(r.width - el.clientLeft * 2)) : el.offsetWidth || el.clientWidth;
+      const nextH = r.height > 0 ? Math.max(0, Math.floor(r.height - el.clientTop * 2)) : el.offsetHeight || el.clientHeight;
+      setWrapW((w) => steadySize(w, nextW));
+      setWrapH((h) => steadySize(h, nextH));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -457,7 +463,11 @@ export function AgentGraph({
   // layout is not rebuilt on every tick.
   const foldByClock = embedded ? Math.floor(now / 10_000) * 10_000 - OVERVIEW_FOLD_AFTER_MS : 0;
   const staleBefore = Math.max(view.turnStartedAt ? view.turnStartedAt - FINISHED_LINGER_MS : 0, foldByClock);
-  const colsFor = (o: LayoutOptions) => columnsForWidth(wrapW || 1000, o.nodeW, Math.max(o.gapX, 20), pad);
+  // In single-session fit mode, subtract the scrollbar gutter once from the invariant outer size so
+  // vertical scrollbars appearing/disappearing never change columns, cardMode, or scale.
+  const fitW = embedded ? wrapW || 1000 : wrapW > 0 ? Math.max(1, wrapW - SCROLLBAR_GUTTER) : 1000;
+  const fitH = embedded ? wrapH : Math.max(1, wrapH - SCROLLBAR_GUTTER);
+  const colsFor = (o: LayoutOptions) => columnsForWidth(fitW, o.nodeW, Math.max(o.gapX, 20), pad);
   const colsFull = colsFor(DEFAULT_LAYOUT);
   const colsCompact = colsFor(COMPACT_LAYOUT);
   const build = (base: LayoutOptions, rows: number, maxCols: number) =>
@@ -497,7 +507,7 @@ export function AgentGraph({
   );
 
   // scale and card variant: full cards never shrink below the readable floor; past it the graph switches to compact cards
-  const viewport = { w: wrapW || 1000, h: wrapH };
+  const viewport = { w: fitW, h: fitH };
   const fitFull = fitScale({ w: layoutFull.width, h: layoutFull.height }, viewport, pad, false, 0);
   let nextMode: CardMode;
   let scale: number;
@@ -821,7 +831,7 @@ export function AgentGraph({
           setHoverId(null);
           onHoverAgent?.(null);
         }}
-        style={{ width: layout.width * scale + pad * 2, height: layout.height * scale + pad * 2 }}
+        style={{ width: Math.floor(layout.width * scale + pad * 2), height: Math.floor(layout.height * scale + pad * 2) }}
       >
         <div
           className="graph-scaled"

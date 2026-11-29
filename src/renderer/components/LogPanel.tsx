@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { LogKind, SessionView } from '@core/state';
+import { sessionToolCount, type LogKind, type SessionView } from '@core/state';
 import { agentName, clock, famClass } from '../util';
 import { Icon, type IconName } from './Icon';
 import '../log.css';
@@ -106,6 +106,8 @@ export function LogPanel({ view, agentFilter, onAgentFilter }: { view: SessionVi
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [agentsKey],
   );
+  const toolCalls = useMemo(() => sessionToolCount({ agents: view.agents }), [view.agents]);
+  const filteredAgentTools = agentFilter ? (view.agents[agentFilter]?.toolCount ?? 0) : null;
   return (
     <div className="log" data-tour="log">
       <div className="log-head">
@@ -114,6 +116,19 @@ export function LogPanel({ view, agentFilter, onAgentFilter }: { view: SessionVi
           <i />
           {stick ? 'live' : 'paused'}
           <b>{rows.length}</b>
+        </span>
+        <span
+          className="log-tools"
+          data-testid="log-tool-count"
+          title={
+            filteredAgentTools != null
+              ? `Running total of tool calls across this session (${filteredAgentTools.toLocaleString()} by ${agentName(view.agents[agentFilter!])})`
+              : 'Running total of tool calls across all agents in this session'
+          }
+        >
+          <Icon name="tool" size="xs" />
+          <b>{toolCalls.toLocaleString()}</b>
+          <span>{toolCalls === 1 ? 'tool call' : 'tool calls'}</span>
         </span>
         <div className="seg log-kinds" role="group" aria-label="Kinds of log lines">
           {GROUPS.map((g) => (

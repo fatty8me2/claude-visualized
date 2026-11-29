@@ -133,13 +133,37 @@ describe('adaptive overview: two live sessions on 1920x1080', () => {
     const rail = page.locator('.ov-panel').first().locator('[data-testid="px-rail"]');
     expect(await rail.innerText()).toMatch(/working/i);
     expect(await page.locator('.ov-panel').first().getByTestId('px-compact').innerText()).toMatch(/auto-compact|forecast/);
-    // the feed has lines and the table lists the main agent
+    // the feed has lines, shows the running total of tool calls, and the table lists the main agent
     expect(await page.locator('.ov-panel').first().locator('.px-feed .ln').count()).toBeGreaterThan(3);
+    const feedTools = await page.locator('.ov-panel').first().getByTestId('px-feed-tools').innerText();
+    expect(feedTools).toMatch(/\b[1-9]\d*\s+tool calls?\b/i);
     expect(await page.locator('.ov-panel').first().locator('.px-table .trow').count()).toBeGreaterThan(3);
     // clicking the panel header still opens the session
     await page.screenshot({ path: path.join(ART, 'overview-adaptive-2-sessions.png') });
     await page.locator('.ov-panel').first().locator('.ov-head').click({ position: { x: 80, y: 14 } });
     await page.locator('.modebox').waitFor({ timeout: 5000 });
+    // single-session log header shows the same running total of tool calls and the graph does not jiggle
+    const logTools = await page.getByTestId('log-tool-count').innerText();
+    expect(logTools).toMatch(/\b[1-9]\d*\s+tool calls?\b/i);
+    expect(logTools.replace(/\s+/g, ' ').trim().toLowerCase()).toBe(feedTools.replace(/\s+/g, ' ').trim().toLowerCase());
+    const samples = await page.evaluate(
+      () =>
+        new Promise<Array<{ cw: number; ch: number; sw: number; sh: number; scale: string }>>((resolve) => {
+          const out: Array<{ cw: number; ch: number; sw: number; sh: number; scale: string }> = [];
+          const step = () => {
+            const w = document.querySelector('.graph-wrap') as HTMLElement;
+            const s = document.querySelector('.graph-scaled') as HTMLElement;
+            out.push({ cw: w.clientWidth, ch: w.clientHeight, sw: w.scrollWidth, sh: w.scrollHeight, scale: s?.style.transform ?? '' });
+            if (out.length < 15) requestAnimationFrame(step);
+            else resolve(out);
+          };
+          requestAnimationFrame(step);
+        }),
+    );
+    const firstSample = samples[0];
+    for (const s of samples.slice(1)) {
+      expect(s).toEqual(firstSample);
+    }
   });
 });
 

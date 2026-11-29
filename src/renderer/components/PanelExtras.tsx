@@ -7,7 +7,7 @@ import { computeStepStatus, planProgress, resolvePlan } from '@core/plan';
 import { compactForecast, ctxTone } from '@core/panelContent';
 import { formatUSD } from '@core/pricing';
 import { sessionInsights } from '@core/sessionInsights';
-import { MAIN, type AgentNode, type SessionView } from '@core/state';
+import { MAIN, sessionToolCount, type AgentNode, type SessionView } from '@core/state';
 import { formatDuration, formatTokens } from '@core/summarize';
 import { GoalBadge } from './GoalBadge';
 import { agentName, clock, displayStatus, famClass } from '../util';
@@ -142,6 +142,7 @@ export const InsightRail = memo(function InsightRail({ v, tick, side = false }: 
 /** C: colour-coded ticker of the newest log lines, filling the height it is given (older lines are clipped at the top) */
 export const LiveFeed = memo(function LiveFeed({ v, count = 40, testId = 'px-feed' }: { v: SessionView; count?: number; testId?: string }) {
   const lines = useMemo(() => v.log.filter((l) => l.kind !== 'text').slice(-count), [v.log, count]);
+  const toolCalls = useMemo(() => sessionToolCount({ agents: v.agents }), [v.agents]);
   // the first paint cascades the newest lines in; lines that arrive later just slide in
   const first = useRef(true);
   useEffect(() => void (first.current = false), []);
@@ -150,6 +151,12 @@ export const LiveFeed = memo(function LiveFeed({ v, count = 40, testId = 'px-fee
       <div className="px-title">
         <i className="live-dot" aria-hidden />
         live feed
+        <span className="px-tools" data-testid={`${testId}-tools`} title="Running total of tool calls across all agents in this session">
+          <b>
+            <Roll text={toolCalls.toLocaleString()} />
+          </b>{' '}
+          {toolCalls === 1 ? 'tool call' : 'tool calls'}
+        </span>
       </div>
       <div className="lines">
         {lines.length === 0 && <div className="empty-note">no activity yet</div>}

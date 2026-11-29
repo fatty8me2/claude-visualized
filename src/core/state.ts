@@ -304,6 +304,15 @@ export function toView(s: SessionState): SessionView {
   return view;
 }
 
+/** Running total of tool calls across every agent in a session (uncapped, unlike the log). */
+export function sessionToolCount(view: Pick<SessionView, 'agents'>): number {
+  let total = 0;
+  for (const a of Object.values(view.agents)) {
+    if (typeof a.toolCount === 'number' && Number.isFinite(a.toolCount)) total += a.toolCount;
+  }
+  return total;
+}
+
 /** Lightweight row for the session picker / tray. */
 export interface SessionSummary {
   id: string;

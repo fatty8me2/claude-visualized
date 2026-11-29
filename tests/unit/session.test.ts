@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { layoutAgents, DEFAULT_LAYOUT } from '@core/layout';
 import { normalizeHook } from '@core/normalize';
-import { MAIN } from '@core/state';
+import { MAIN, newSession, sessionToolCount, toView } from '@core/state';
 import { SessionWatcher } from '../../src/main/watcher';
 import { SID, writeFixture } from '../fixtures/build';
 
@@ -233,5 +233,30 @@ describe('graph layout', () => {
     const open = layoutAgents(agents, { ...DEFAULT_LAYOUT, expanded: new Set([MAIN]) });
     expect(open.nodes.filter((n) => n.id.startsWith('wf:')).length).toBeGreaterThanOrEqual(8);
     expect(open.nodes.some((n) => n.id.startsWith('w0_'))).toBe(false);
+  });
+});
+
+describe('sessionToolCount', () => {
+  it('sums tool calls across main and all subagents without log-cap truncation', async () => {
+    const { state } = await load();
+    const expected = Object.values(state.agents).reduce((n, a) => n + a.toolCount, 0);
+    expect(expected).toBeGreaterThan(0);
+    expect(sessionToolCount(toView(state))).toBe(expected);
+
+    const s = newSession('cap-test');
+    const { apply } = await import('@core/reducer');
+    for (let i = 0; i < 1900; i++) {
+      apply(s, {
+        k: 'tool.start',
+        src: 'transcript',
+        ts: 1000 + i,
+        ref: { sessionId: 'cap-test', agentId: i % 3 === 0 ? null : `sub-${i % 3}` },
+        toolUseId: `tu_${i}`,
+        name: 'Read',
+        input: { file_path: `/tmp/f${i}.ts` },
+      });
+    }
+    expect(s.log.length).toBeLessThan(1900);
+    expect(sessionToolCount(toView(s))).toBe(1900);
   });
 });

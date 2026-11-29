@@ -16,7 +16,7 @@
 .gcam-map {
   position: absolute;
   right: calc(14px + var(--obs, 0px));
-  top: calc(var(--vh, 600px) - 14px);
+  top: calc(var(--vh, 0px) - 14px);
   translate: 0 -100%;
   padding: 5px;
   box-sizing: content-box;
