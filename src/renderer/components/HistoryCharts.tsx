@@ -4,7 +4,7 @@ import { niceTicks, type GroupRow } from '@core/history';
 import { formatTokens } from '@core/summarize';
 
 /** Stack order bottom to top. Local models sit on top in their own colour so they never blend into Claude's. */
-export const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable', 'gemini', 'other', 'local'] as const;
+export const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable', 'gemini', 'other', 'local', 'inkling'] as const;
 export const FAMILY_LABEL: Record<string, string> = {
   opus: 'Opus',
   sonnet: 'Sonnet',
@@ -13,6 +13,7 @@ export const FAMILY_LABEL: Record<string, string> = {
   gemini: 'Gemini',
   other: 'other',
   local: 'local models',
+  inkling: 'Inkling',
 };
 export const familyColor = (f: string) => `var(--${FAMILIES.includes(f as (typeof FAMILIES)[number]) ? f : 'other'})`;
 

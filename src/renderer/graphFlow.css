@@ -18,6 +18,9 @@
 .pfam-local {
   --pfam: var(--local, var(--other));
 }
+.pfam-inkling {
+  --pfam: var(--inkling);
+}
 .pfam-other {
   --pfam: var(--other);
 }

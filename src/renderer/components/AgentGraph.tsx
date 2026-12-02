@@ -7,7 +7,7 @@ import { GraphCamera, targetFor } from './GraphCamera';
 import { CAMERA, intersects } from '@core/graphCamera';
 import { CameraAnimator } from '../graphCamera';
 import { COMPACT_LAYOUT, DEFAULT_LAYOUT, layoutAgents, type LayoutOptions } from '@core/layout';
-import { clampZoom, columnsForWidth, fitScale, nextCardMode, steadySize, stickyScale, zoomAnchor, ZOOM, type CardMode, type StickyZoom } from '@core/graphZoom';
+import { clampZoom, columnsForWidth, createFlipGuard, fitScale, nextCardMode, steadySize, stickyScale, zoomAnchor, ZOOM, type CardMode, type StickyZoom } from '@core/graphZoom';
 import { MAIN, type AgentNode, type SessionView } from '@core/state';
 import { formatDuration, formatTokens, modeLabel, modelFamily, modelLabel } from '@core/summarize';
 import { CtxChip } from './ContextMeter';
@@ -433,17 +433,36 @@ export function AgentGraph({
     // Changes under 2 px (sub-pixel rounding) do not re-flow the tree. Measure the full outer box (scrollbars
     // included, floored) in both overview and single-session views: otherwise a scrollbar appearing narrows the
     // container, the tree re-fits/re-flows, the scrollbar disappears, and it oscillates every frame.
+    // an A -> B -> A bounce of the measured size (whatever causes it) is damped instead of re-laying the tree out every frame
+    const guardW = createFlipGuard();
+    const guardH = createFlipGuard();
+    let cur = { w: 0, h: 600 };
+    let retry = 0;
     const measure = () => {
       const r = el.getBoundingClientRect();
       const nextW = r.width > 0 ? Math.max(0, Math.floor(r.width - el.clientLeft * 2)) : el.offsetWidth || el.clientWidth;
       const nextH = r.height > 0 ? Math.max(0, Math.floor(r.height - el.clientTop * 2)) : el.offsetHeight || el.clientHeight;
-      setWrapW((w) => steadySize(w, nextW));
-      setWrapH((h) => steadySize(h, nextH));
+      const t = performance.now();
+      const okW = guardW.accept(nextW, t);
+      const okH = guardH.accept(nextH, t);
+      const w = okW ? steadySize(cur.w, nextW) : cur.w;
+      const h = okH ? steadySize(cur.h, nextH) : cur.h;
+      if (w !== cur.w) setWrapW(w);
+      if (h !== cur.h) setWrapH(h);
+      cur = { w, h };
+      // while damping, look again once things have been quiet so the final size is still adopted
+      if (!okW || !okH) {
+        window.clearTimeout(retry);
+        retry = window.setTimeout(measure, 600);
+      }
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     measure();
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(retry);
+    };
   }, [embedded]);
 
   // local-model cards carry two extra rows (model id, where it is loaded)

@@ -8,7 +8,7 @@ import { findHubs } from '../edgeFx/junctions';
 export interface EdgeMeta {
   /** display status: running | quiet | waiting | idle | done | error */
   st: string;
-  /** model family: opus | sonnet | haiku | fable | gemini | local | other */
+  /** model family: opus | sonnet | haiku | fable | gemini | local | inkling | other */
   fam: string;
   started: number;
   /** a tool call is in flight (only reported while few agents run; packets burn brighter) */

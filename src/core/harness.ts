@@ -1,4 +1,4 @@
-// Kiln's agent harness (the Kiln desktop app): Claude Code runs as its "lead" and hands coding tasks to a local model (qwen)
+// Kiln's agent harness (the Kiln desktop app): Claude Code runs as its "lead" and hands coding tasks to a local model (Qwen or Inkling)
 // through the MCP tool `mcp__harness__delegate_task`. The harness keeps everything in a SQLite database (<userData>/harness.db):
 // tasks, their worker's chat messages, usage per model call, todo lists, and the local Agent conversations run in the app.
 //
@@ -201,6 +201,8 @@ const LOCAL_PROVIDERS = new Set(['ollama', 'openai-compat', 'lmstudio', 'llamacp
 export function harnessModelId(m: HxModel | null, paid = false): string {
   if (!m?.model) return '';
   if (m.provider === 'claude-code') return /claude/i.test(m.model) ? m.model : `claude-${m.model}`;
+  // a provider named after the model ("inkling" serving "v2"): the worker is Inkling whatever the model string says
+  if (/inkling/i.test(m.provider) && !paid && !/inkling/i.test(m.model)) return `local/inkling-${m.model.split('/').pop()}`;
   if (LOCAL_PROVIDERS.has(m.provider) && !paid && classifyModel(m.model).provider !== 'local') return `local/${m.model.split('/').pop()}`;
   return m.model;
 }

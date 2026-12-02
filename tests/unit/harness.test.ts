@@ -160,6 +160,9 @@ describe('models', () => {
     }
     expect(harnessModelId({ provider: 'ollama', model: 'my-coder' })).toBe('local/my-coder');
     expect(classifyModel(harnessModelId({ provider: 'openai-compat', model: 'splash-27b' })).provider).toBe('local');
+    expect(classifyModel(harnessModelId({ provider: 'ollama', model: 'inkling' })).family).toBe('inkling');
+    expect(classifyModel(harnessModelId({ provider: 'inkling', model: 'v2' })).family).toBe('inkling');
+    expect(classifyModel(harnessModelId({ provider: 'ollama', model: 'qwen3.8:27b' })).family).toBe('qwen');
     expect(harnessModelId({ provider: 'claude-code', model: 'sonnet' })).toBe('claude-sonnet');
     expect(harnessModelId({ provider: 'anthropic', model: 'claude-sonnet-5-5' })).toBe('claude-sonnet-5-5');
   });

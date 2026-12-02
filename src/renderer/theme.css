@@ -1321,6 +1321,10 @@ html.is-fullscreen .tb-inner {
 .graph-wrap {
   position: relative;
   overflow: auto;
+  /* a scrollbar appearing or going must never change the width the graph lays out in (it would re-centre the canvas and
+     re-fit the tree, which can bring the scrollbar back: a fast jiggle) */
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
   min-width: 0;
   min-height: 0;
   background-image: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 0);
@@ -1354,6 +1358,10 @@ html.is-fullscreen .tb-inner {
 }
 .graph-wrap:not(.embedded) .graph-canvas {
   cursor: grab;
+  /* glows, pulses and edge effects that stray past the canvas must not grow the scrollable area frame by frame
+     (that toggles the scrollbars, which shifts the centred canvas, which is the jiggle) */
+  overflow: clip;
+  overflow-clip-margin: 28px;
 }
 .graph-wrap.panning,
 .graph-wrap.panning * {
@@ -1964,6 +1972,7 @@ html[data-platform='darwin'] .mini {
 }
 .graph-wrap.embedded {
   overflow: auto;
+  scrollbar-gutter: auto;
   display: grid;
   /* "safe": a tree wider than the panel starts at the left edge and scrolls, instead of being cut off on both sides */
   align-content: safe center;

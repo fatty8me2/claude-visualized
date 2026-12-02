@@ -534,7 +534,7 @@ export class SessionManager extends EventEmitter {
         changed = await w.poll();
         // the local-model runs this session handed to Kiln, as child agents
         if (w instanceof SessionWatcher && this.kilnOn && this.kiln.link(w)) changed = true;
-        // the qwen workers (and their sub-agents) this session handed to Kiln's agent harness (a Claude Code or an Antigravity lead)
+        // the local workers (Qwen, Inkling, ...) and their sub-agents, this session handed to Kiln's agent harness (a Claude Code or an Antigravity lead)
         if ((w instanceof SessionWatcher || w instanceof AgyWatcher) && !this.passive && this.harness.link(w)) changed = true;
       } catch (e) {
         console.error('poll failed', w.sessionId, e);

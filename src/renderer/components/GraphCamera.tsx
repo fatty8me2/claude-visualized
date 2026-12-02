@@ -7,7 +7,7 @@ import type { EdgeMeta } from './GraphEdges';
 import { agentName, famClass } from '../util';
 import type { CameraAnimator } from '../graphCamera';
 
-const FAM_VAR: Record<string, string> = { opus: '--opus', sonnet: '--sonnet', haiku: '--haiku', fable: '--fable', gemini: '--gemini' };
+const FAM_VAR: Record<string, string> = { opus: '--opus', sonnet: '--sonnet', haiku: '--haiku', fable: '--fable', gemini: '--gemini', local: '--local', inkling: '--inkling' };
 
 function famColor(css: CSSStyleDeclaration, fam: string): string {
   return css.getPropertyValue(FAM_VAR[fam] ?? '--muted').trim() || '#8a8f9c';

@@ -7,7 +7,7 @@ export type ModelProvider = 'anthropic' | 'google' | 'local' | 'other';
 
 export interface ModelClass {
   provider: ModelProvider;
-  /** anthropic: opus|sonnet|haiku|fable; google: gemini; local: qwen|llama|...|'local' (unknown open model); other: 'other' */
+  /** anthropic: opus|sonnet|haiku|fable; google: gemini; local: qwen|inkling|llama|...|'local' (unknown open model); other: 'other' */
   family: string;
   label: string;
 }
@@ -22,6 +22,8 @@ const LOCAL_FAMILIES: [string, RegExp, string, boolean][] = [
   ['devstral', /^devstral/, 'Devstral', false],
   ['mistral', /^(mistral|mixtral|ministral)/, 'Mistral', false],
   ['qwen', /^(qwen|qwq)/, 'Qwen', true],
+  // Kiln's local workers can run Inkling instead of Qwen: its own family, so it gets its own label and colour
+  ['inkling', /^inkling/, 'Inkling', false],
   ['llama', /^(llama|tinyllama)/, 'Llama', false],
   ['deepseek', /^deepseek/, 'DeepSeek', false],
   ['gemma', /^(gemma|codegemma)/, 'Gemma', false],

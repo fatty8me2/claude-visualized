@@ -1,7 +1,7 @@
 // The overview must not shake: its zoom does not bounce as agents spawn and fold away, and tiny size changes (sub-pixel
 // rounding, a scrollbar flickering) do not re-flow the tree.
 import { describe, expect, it } from 'vitest';
-import { steadySize, stickyScale } from '@core/graphZoom';
+import { createFlipGuard, steadySize, stickyScale } from '@core/graphZoom';
 
 describe('stickyScale', () => {
   it('starts at the fit', () => {
@@ -45,5 +45,24 @@ describe('steadySize', () => {
     expect(steadySize(800, 799.4)).toBe(800);
     expect(steadySize(800, 815)).toBe(815);
     expect(steadySize(0, 640)).toBe(640);
+  });
+});
+
+describe('createFlipGuard', () => {
+  it('lets a real resize through, however many steps it takes', () => {
+    const g = createFlipGuard();
+    for (let i = 0; i < 20; i++) expect(g.accept(800 + i * 7, i * 16)).toBe(true);
+  });
+  it('lets repeats of the same size through', () => {
+    const g = createFlipGuard();
+    for (let i = 0; i < 20; i++) expect(g.accept(800, i * 16)).toBe(true);
+  });
+  it('damps an A, B, A, B bounce and adopts the size once it has been quiet', () => {
+    const g = createFlipGuard();
+    const seen: boolean[] = [];
+    for (let i = 0; i < 12; i++) seen.push(g.accept(i % 2 ? 1089 : 1079, i * 16));
+    expect(seen.slice(0, 4)).toEqual([true, true, true, true]);
+    expect(seen.slice(5).every((x) => !x)).toBe(true);
+    expect(g.accept(1089, 12 * 16 + 1000)).toBe(true);
   });
 });

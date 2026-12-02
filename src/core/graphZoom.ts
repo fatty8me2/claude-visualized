@@ -124,3 +124,37 @@ export function stickyScale(prev: StickyZoom | null, fit: number, now: number, h
 export function steadySize(prev: number, next: number, step = 2): number {
   return Math.abs(next - prev) < step ? prev : next;
 }
+
+/**
+ * Breaks a measure -> re-layout -> measure oscillation. Feed it every size the graph is about to adopt; once the last few
+ * adoptions bounce between the same two values (A, B, A, B ...) faster than `windowMs` it answers false (hold the current
+ * size) until the sizes have been quiet for `quietMs`. A real resize moves monotonically and is never held.
+ */
+export function createFlipGuard(windowMs = 1000, flips = 4, quietMs = 400) {
+  let hist: { v: number; t: number }[] = [];
+  let holdUntil = 0;
+  return {
+    /** true: adopt `v` now; false: ignore it (an oscillation is being damped) */
+    accept(v: number, now: number): boolean {
+      if (now < holdUntil) {
+        holdUntil = now + quietMs;
+        return false;
+      }
+      hist = hist.filter((h) => now - h.t <= windowMs);
+      const last = hist[hist.length - 1];
+      if (last && last.v === v) return true;
+      hist.push({ v, t: now });
+      // A B A B ...: every value equals the one two steps back
+      if (hist.length > flips) {
+        let bounce = true;
+        for (let i = 2; i < hist.length; i++) if (hist[i].v !== hist[i - 2].v) bounce = false;
+        if (bounce) {
+          holdUntil = now + quietMs;
+          hist = [];
+          return false;
+        }
+      }
+      return true;
+    },
+  };
+}

@@ -28,16 +28,17 @@ const FAMILY_ROLE: Record<string, string> = {
   fable: 'agents',
   gemini: 'Gemini (Antigravity)',
   local: 'local model',
+  inkling: 'Inkling (local)',
   other: 'other',
 };
 
 function Legend({ view }: { view: CoreSessionView }) {
-  // one entry per Claude family, but one per model for local models (qwen and llama are different things)
+  // one entry per Claude family, but one per model for local models (qwen, inkling and llama are different things)
   const groups = new Map<string, { fam: string; model: string; count: number }>();
   for (const a of Object.values(view.agents)) {
     if (!a.model) continue;
     const fam = modelFamily(a.model);
-    const key = fam === 'local' ? `local:${a.model}` : fam;
+    const key = fam === 'local' || fam === 'inkling' ? `local:${a.model}` : fam;
     const g = groups.get(key);
     if (g) g.count++;
     else groups.set(key, { fam, model: a.model, count: 1 });
@@ -49,7 +50,7 @@ function Legend({ view }: { view: CoreSessionView }) {
         <span key={key} className={`fam-${g.fam}`} data-testid="legend-item">
           <span className="sw" />
           {modelLabel(g.model).toLowerCase()} · {g.count > 1 ? `${g.count} agents` : FAMILY_ROLE[g.fam]}
-          {g.fam === 'local' && (
+          {(g.fam === 'local' || g.fam === 'inkling') && (
             <>
               {' '}
               <LocalTag />

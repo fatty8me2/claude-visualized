@@ -348,3 +348,15 @@ h5 + .lm-model {
   margin-top: 14px;
   font-size: 10.5px;
 }
+
+/* Inkling (Kiln's local workers can run it instead of Qwen): its own colour, a hot magenta apart from Opus's lavender, Sonnet's
+   peach, Gemini's teal and the local orange, readable on the dark panels */
+:root {
+  --inkling: #ec4fc4;
+}
+.fam-inkling {
+  --fam: var(--inkling);
+}
+.chip[data-tone='inkling'] {
+  --tone: var(--inkling);
+}

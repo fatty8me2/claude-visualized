@@ -110,3 +110,30 @@ describe('model matching', () => {
     expect(modelMatchKeys('')).toEqual([]);
   });
 });
+
+describe('Inkling (a Kiln local worker model, apart from Qwen)', () => {
+  it.each([
+    ['inkling', 'Inkling'],
+    ['Inkling', 'Inkling'],
+    ['inkling:7b', 'Inkling 7B'],
+    ['INKLING:latest', 'Inkling'],
+    ['ollama/inkling', 'Inkling'],
+    ['ollama/inkling:27b-q4_K_M', 'Inkling 27B Q4_K_M'],
+    ['lmstudio-community/Inkling-2-GGUF', 'Inkling 2'],
+    ['local/inkling-v2', 'Inkling V2'],
+    ['hf.co/acme/inkling-8b', 'Inkling 8B'],
+  ])('%s is a local Inkling model', (id, label) => {
+    expect(classifyModel(id)).toMatchObject({ provider: 'local', family: 'inkling', label });
+    expect(modelFamily(id)).toBe('inkling');
+    expect(modelLabel(id)).toBe(label);
+  });
+
+  it('keeps Qwen and the other local models on their own colours', () => {
+    expect(modelFamily('qwen3.8:27b')).toBe('local');
+    expect(classifyModel('qwen3.8:27b').family).toBe('qwen');
+    expect(modelFamily('llama3.1:70b')).toBe('local');
+    expect(modelFamily('claude-opus-5-5')).toBe('opus');
+    expect(modelFamily('gemini-4-neon-high')).toBe('gemini');
+    expect(modelFamily('openrouter/inkling')).toBe('other');
+  });
+});
