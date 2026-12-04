@@ -6,6 +6,7 @@ import { normalizeHook } from '@core/normalize';
 import { MAIN, toView, type AgentStatus, type SessionSummary, type SessionView } from '@core/state';
 import { OverviewEncoder, ViewEncoder, type OverviewMsg, type ViewMsg } from '@core/sync';
 import { isRemoteId } from '@core/remote';
+import { orderByIds, stabilizeLiveIds } from '@core/sessionGroups';
 import { workCounts } from '@core/work';
 import { SessionIndexer, LIVE_MS } from './indexer';
 import { SessionWatcher, type BacklogLoader } from './watcher';
@@ -92,6 +93,8 @@ export class SessionManager extends EventEmitter {
   private claudeSummaries: SessionSummary[] = [];
   private ocSummaries: SessionSummary[] = [];
   private summaries: SessionSummary[] = [];
+  /** stable order of currently live session ids (local + remote): newcomers append, ended sessions drop out */
+  private liveOrder: string[] = [];
   private selectedId: string | null = null;
   private stateEnc = new ViewEncoder();
   private overviewEnc = new OverviewEncoder();
@@ -176,10 +179,11 @@ export class SessionManager extends EventEmitter {
     );
   }
 
-  /** Snapshots of every live session (log trimmed), most recently active first, then other computers' live sessions. */
+  /** Snapshots of every live session (log trimmed), in stable appearance order, including other computers' live sessions. */
   overview(): SessionView[] {
     const local = this.localOverview();
-    return this.remotes.length ? [...local, ...this.remotes.flatMap((r) => r.overview())] : local;
+    const all = this.remotes.length ? [...local, ...this.remotes.flatMap((r) => r.overview())] : local;
+    return orderByIds(all, this.liveOrder);
   }
 
   /** This machine's live sessions only (what the peer link shares). */
@@ -193,7 +197,7 @@ export class SessionManager extends EventEmitter {
       v.log = [...v.log].sort((a, b) => a.ts - b.ts || a.seq - b.seq).slice(-OVERVIEW_LOG);
       out.push(v);
     }
-    return out;
+    return orderByIds(out, this.liveOrder);
   }
 
   /** Snapshots of every watched session (full logs, shared with the watchers: treat as read-only). */
@@ -239,9 +243,10 @@ export class SessionManager extends EventEmitter {
     return claudeDeepLink(id, this.indexer.desktop.byCliId.get(id));
   }
 
-  /** This machine's sessions, then other computers' (namespaced, with a machine name). */
+  /** This machine's sessions, then other computers' (namespaced, with a machine name); live sessions keep a stable order. */
   getSummaries(): SessionSummary[] {
-    return this.remotes.length ? [...this.summaries, ...this.remoteSummaries()] : this.summaries;
+    const all = this.remotes.length ? [...this.summaries, ...this.remoteSummaries()] : this.summaries;
+    return this.orderSummaries(all);
   }
 
   private remoteSummaries(): SessionSummary[] {
@@ -258,7 +263,23 @@ export class SessionManager extends EventEmitter {
 
   /** This machine's sessions only (what the peer link shares). */
   localSummaries(): SessionSummary[] {
-    return this.summaries;
+    return this.orderSummaries(this.summaries);
+  }
+
+  private syncLiveOrder() {
+    const liveIds: string[] = [];
+    for (const s of this.summaries) if (s.live) liveIds.push(s.id);
+    for (const s of this.remoteSummaries()) if (s.live) liveIds.push(s.id);
+    this.liveOrder = stabilizeLiveIds(this.liveOrder, liveIds);
+  }
+
+  private orderSummaries(list: SessionSummary[]): SessionSummary[] {
+    if (list.length <= 1 || this.liveOrder.length === 0) return list;
+    const live: SessionSummary[] = [];
+    const recent: SessionSummary[] = [];
+    for (const s of list) (s.live ? live : recent).push(s);
+    if (live.length <= 1) return list;
+    return [...orderByIds(live, this.liveOrder), ...recent];
   }
 
   /** A local session's live view (the peer link's sharer streams these); null until loaded. */
@@ -422,7 +443,7 @@ export class SessionManager extends EventEmitter {
 
   private mergeSummaries() {
     this.summaries = [...this.claudeSummaries, ...this.agySummaries, ...this.ocSummaries, ...this.kilnSummaries, ...this.harnessSummaries].sort(
-      (a, b) => b.mtime - a.mtime,
+      (a, b) => b.mtime - a.mtime || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
   }
 
@@ -508,6 +529,7 @@ export class SessionManager extends EventEmitter {
         s.live = !w.state.ended && (Date.now() - s.mtime < LIVE_MS || (busy && Date.now() - s.mtime < 60 * 60_000));
       }
     }
+    this.syncLiveOrder();
     this.emit('sessions', this.getSummaries());
   }
 
