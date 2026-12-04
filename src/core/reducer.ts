@@ -20,7 +20,7 @@ import {
 } from './state';
 import { summarizeTool, toolLabel } from './summarize';
 import { toolCategory } from './goal';
-import { COMMANDS_CAP, FILES_CAP, KILN_CALLS_CAP, PROMPT_CAP, RECENT_CAP } from './state';
+import { COMMANDS_CAP, FILES_CAP, KILN_CALLS_CAP, PROMPT_CAP, RECENT_CAP, TOKEN_SAMPLES_CAP } from './state';
 import { isKilnDelegate } from './kiln';
 import { isHarnessDelegate } from './harness';
 
@@ -417,6 +417,30 @@ export function apply(s: SessionState, e: AgentEvent): SessionState {
       book[e.msgId] = e.usage;
       addUsage(a.tokens, e.usage, 1);
       addUsage(s.totals, e.usage, 1);
+      const dOut = Math.max(0, e.usage.out - (prev?.out ?? 0));
+      const dIn = Math.max(0, e.usage.in - (prev?.in ?? 0));
+      const dCache = Math.max(0, e.usage.cacheRead + e.usage.cacheWrite - ((prev?.cacheRead ?? 0) + (prev?.cacheWrite ?? 0)));
+      if (ts > 0 && (dOut > 0 || dIn > 0 || dCache > 0)) {
+        const samples = (a.tokenSamples ??= []);
+        const bucketTs = Math.floor(ts / 1000) * 1000;
+        const last = samples[samples.length - 1];
+        if (last && last.ts === bucketTs) {
+          last.out += dOut;
+          last.in += dIn;
+          last.cache += dCache;
+        } else if (!last || bucketTs > last.ts) {
+          samples.push({ ts: bucketTs, out: dOut, in: dIn, cache: dCache });
+          if (samples.length > TOKEN_SAMPLES_CAP) samples.splice(0, samples.length - TOKEN_SAMPLES_CAP);
+        } else {
+          // out-of-order timestamp: merge into matching bucket if still in window
+          const hit = samples.find((x) => x.ts === bucketTs);
+          if (hit) {
+            hit.out += dOut;
+            hit.in += dIn;
+            hit.cache += dCache;
+          }
+        }
+      }
       const ctx = e.usage.in + e.usage.cacheRead + e.usage.cacheWrite;
       // a Kiln run reports prompt tokens summed over all its requests: not a context size
       // (a Kiln harness worker's usage is per model call: a real context size)

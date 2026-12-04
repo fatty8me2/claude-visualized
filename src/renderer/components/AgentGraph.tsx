@@ -10,6 +10,7 @@ import { COMPACT_LAYOUT, DEFAULT_LAYOUT, layoutAgents, type LayoutOptions } from
 import { clampZoom, columnsForWidth, createFlipGuard, fitScale, nextCardMode, steadySize, stickyScale, zoomAnchor, ZOOM, type CardMode, type StickyZoom } from '@core/graphZoom';
 import { MAIN, type AgentNode, type SessionView } from '@core/state';
 import { formatDuration, formatTokens, modeLabel, modelFamily, modelLabel } from '@core/summarize';
+import { agentThroughput, formatTps } from '@core/throughput';
 import { CtxChip } from './ContextMeter';
 import { GraphEdges, type EdgeMeta } from './GraphEdges';
 import { isLocalModel, LocalLinkLine } from './LocalBits';
@@ -343,6 +344,19 @@ const NodeCard = memo(function NodeCard({
       <div className="meta">
         <span>
           {a.toolCount} tools · {elapsedText} · {formatTokens(totalTokens(a))} tok
+          {(() => {
+            const r = agentThroughput(a, now);
+            const show = r.liveOutTps > 0.05 ? r.liveOutTps : r.avgOutTps;
+            return show > 0.05 ? (
+              <span
+                className={r.liveOutTps > 0.05 ? 'tps-live' : undefined}
+                title={`Live: ${formatTps(r.liveOutTps)} out (${formatTps(r.liveTotalTps)} total) · Avg: ${formatTps(r.avgOutTps)} out`}
+              >
+                {' '}
+                · {formatTps(show, true)}
+              </span>
+            ) : null;
+          })()}
         </span>
         <CtxChip agent={a} />
         <Spark counts={spark} />

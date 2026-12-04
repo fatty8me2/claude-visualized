@@ -27,6 +27,19 @@ export const RECENT_CAP = 10;
 export const FILES_CAP = 30;
 export const COMMANDS_CAP = 10;
 export const PROMPT_CAP = 600;
+export const TOKEN_SAMPLES_CAP = 60;
+
+/** One 1-second coalesced bucket of token deltas for an agent, used for live tok/s and flow charts. */
+export interface TokenSample {
+  /** bucket start timestamp (ms, floored to 1s) */
+  ts: number;
+  /** output tokens delta */
+  out: number;
+  /** non-cache input tokens delta */
+  in: number;
+  /** cache read + cache write tokens delta */
+  cache: number;
+}
 
 export interface AgentNode {
   /** 'main' for the session's main agent, 'wf:<runId>' for a workflow group, else the subagent id */
@@ -52,6 +65,8 @@ export interface AgentNode {
   lastActivity: number;
   /** timestamps of recent tool starts, for the activity sparkline */
   activity: number[];
+  /** recent 1s token delta buckets, oldest first, at most TOKEN_SAMPLES_CAP (for live tok/s) */
+  tokenSamples?: TokenSample[];
   background: boolean;
   depth: number;
   phase: string | null;
@@ -242,6 +257,7 @@ export function newAgent(id: string, kind: AgentNode['kind'], ts: number, parent
     endedAt: null,
     lastActivity: ts,
     activity: [],
+    tokenSamples: [],
     background: false,
     depth: kind === 'main' ? 0 : 1,
     phase: null,

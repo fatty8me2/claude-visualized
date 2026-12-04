@@ -1,4 +1,5 @@
 import {
+  Activity,
   AppWindow,
   ArrowLeftRight,
   BarChart3,
@@ -79,6 +80,7 @@ export const ICONS = {
   inbox: Inbox,
   local: Cpu,
   history: BarChart3,
+  throughput: Activity,
   devices: MonitorSmartphone,
   help: CircleHelp,
   collapse: PanelLeftClose,

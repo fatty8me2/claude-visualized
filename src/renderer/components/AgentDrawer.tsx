@@ -6,6 +6,7 @@ import { childCounts, agentGoal } from '@core/insight';
 import { estimateCostUSD, estimateTooltip, formatUSD } from '@core/pricing';
 import type { AgentNode, SessionView } from '@core/state';
 import { formatDuration, formatTokens, modelLabel, toolLabel } from '@core/summarize';
+import { agentThroughput, formatTps } from '@core/throughput';
 import { agentName, clock, displayStatus, famClass } from '../util';
 import { GoalBadge } from './GoalBadge';
 import { StatusText } from './cardParts';
@@ -292,6 +293,7 @@ export function AgentDrawer({
   const end = a.endedAt ?? now;
   const live = st === 'running' || st === 'waiting';
   const tokIn = a.tokens.in + a.tokens.cacheRead + a.tokens.cacheWrite;
+  const rate = agentThroughput(a, now);
   return (
     <div className={`drawer panel-raised ${famClass(a.model)} d-${st} ${live ? 'live' : ''}`} data-testid="drawer" role="dialog" aria-label={`Agent ${agentName(a)}`}>
       <span className="d-orbit" aria-hidden />
@@ -341,6 +343,20 @@ export function AgentDrawer({
                 {formatTokens(tokIn)} in · {formatTokens(a.tokens.out)} out
               </span>
             </div>
+            {(rate.liveOutTps > 0.05 || rate.avgOutTps > 0.05) && (
+              <div
+                className="d-tile"
+                data-k="speed"
+                data-testid="drawer-tps"
+                title={`Live (30s): ${formatTps(rate.liveOutTps)} out · ${formatTps(rate.liveTotalTps)} total\nSession avg: ${formatTps(rate.avgOutTps)} out · ${formatTps(rate.avgTotalTps)} total`}
+              >
+                <span className="tk">speed</span>
+                <Roll text={formatTps(rate.liveOutTps > 0.05 ? rate.liveOutTps : rate.avgOutTps)} />
+                <span className="ts">
+                  {rate.liveOutTps > 0.05 ? `live · avg ${formatTps(rate.avgOutTps, true)}` : `avg · ${formatTps(rate.avgTotalTps, true)} total`}
+                </span>
+              </div>
+            )}
             {ctx && (
               <div className={`d-tile lv-${ctx.level}`} data-k="ctx" title={ctx.windowKnown ? `${formatTokens(ctx.tokens)} of ${formatTokens(ctx.size)} context` : `${formatTokens(ctx.tokens)} context`}>
                 <span className="tk">context</span>

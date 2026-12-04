@@ -7,6 +7,7 @@ import { displayStatus } from '../util';
 import { WORK_HELP, workCounts } from '@core/work';
 import '../chrome.css';
 import { addUsage, tokensByProvider } from '@core/localModels';
+import { formatTps, sessionThroughput } from '@core/throughput';
 
 /** A value whose changed characters roll in (one-shot CSS transform/opacity; no timers, no state). Text content stays the plain value. */
 function Roll({ v, className }: { v: string; className?: string }) {
@@ -49,6 +50,7 @@ export function StatusBar({ view, now, hookSrv, replaying }: { view: SessionView
   const hooksLive = view.lastHookAt && now - view.lastHookAt < 10 * 60_000;
   const plan = view.mode === 'plan';
   const est = view.costUSD == null ? estimateAgents(view.agents) : null;
+  const rate = sessionThroughput(view, now);
   return (
     <div className="statusbar" data-testid="statusbar">
       <span>
@@ -68,6 +70,14 @@ export function StatusBar({ view, now, hookSrv, replaying }: { view: SessionView
       <span>
         tokens <Roll v={formatTokens(t.in + t.out + t.cacheRead + t.cacheWrite)} />
       </span>
+      {(rate.liveOutTps > 0.05 || rate.avgOutTps > 0.05) && (
+        <span
+          title={`Live (30s): ${formatTps(rate.liveOutTps)} out · ${formatTps(rate.liveTotalTps)} total\nSession avg: ${formatTps(rate.avgOutTps)} out · ${formatTps(rate.avgTotalTps)} total`}
+          data-testid="sb-tps"
+        >
+          speed <Roll className={rate.liveOutTps > 0.05 ? 'tps-live' : undefined} v={formatTps(rate.liveOutTps > 0.05 ? rate.liveOutTps : rate.avgOutTps)} />
+        </span>
+      )}
       {split.localAgents > 0 && (
         <span title="Tokens served by local models: not counted against Anthropic limits">
           local tokens <Roll className="local-num" v={formatTokens(lt.in + lt.out + lt.cacheRead + lt.cacheWrite)} />

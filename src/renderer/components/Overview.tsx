@@ -16,6 +16,7 @@ import { coarseNow, panelPlan, panelTier, type PanelTier } from '@core/panelCont
 import { resolvePlan } from '@core/plan';
 import { agentGoal, agentInsight } from '@core/insight';
 import { formatTokens, modelLabel } from '@core/summarize';
+import { formatTps, sessionThroughput } from '@core/throughput';
 import {
   DEFAULT_OVERVIEW,
   DENSITIES,
@@ -102,6 +103,8 @@ function Panel(p: PanelProps) {
   const plan = v.mode === 'plan';
   const localAgents = Object.values(v.agents).filter((a) => isLocalModel(a.model)).length;
   const tokens = v.totals.in + v.totals.out + v.totals.cacheRead + v.totals.cacheWrite;
+  const rate = sessionThroughput(v, now);
+  const showTps = rate.liveOutTps > 0.05 ? rate.liveOutTps : rate.avgOutTps;
   // what the panel shows follows the size of its body (below the header) and the density
   const bodyRef = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState({ w: 0, h: 0 });
@@ -223,6 +226,15 @@ function Panel(p: PanelProps) {
             {main && main.contextTokens > 0 ? ' · ' : ''}
             <WorkPill c={work} size="sm" />
             {localAgents > 0 && !isLocalModel(main?.model) ? ` · ${localAgents} local` : ''} · <Roll text={formatTokens(tokens)} /> tok
+            {showTps > 0.05 && (
+              <span
+                className={rate.liveOutTps > 0.05 ? 'tps-live' : undefined}
+                title={`Live: ${formatTps(rate.liveOutTps)} out · Avg: ${formatTps(rate.avgOutTps)} out`}
+              >
+                {' '}
+                · {formatTps(showTps, true)}
+              </span>
+            )}
             {v.costUSD != null ? (
               ` · $${v.costUSD.toFixed(2)}`
             ) : est && est.usd > 0 ? (
@@ -453,7 +465,17 @@ function Handle({
 
 // ---------- the page ----------
 
-export function Overview({ onOpen, onLocal, activeOnly = false }: { onOpen: (id: string) => void; onLocal: () => void; activeOnly?: boolean }) {
+export function Overview({
+  onOpen,
+  onLocal,
+  onThroughput,
+  activeOnly = false,
+}: {
+  onOpen: (id: string) => void;
+  onLocal: () => void;
+  onThroughput?: () => void;
+  activeOnly?: boolean;
+}) {
   const views = useOverview();
   const now = useNow(1000);
   const api: OverviewApi = useOverviewLayout();
@@ -586,6 +608,13 @@ export function Overview({ onOpen, onLocal, activeOnly = false }: { onOpen: (id:
     );
   const total = views.length;
   const work = views.map((v) => workCounts(v.agents, now)).reduce(addCounts, { working: 0, idle: 0, finished: 0, total: 0 });
+  const collectiveRate = views.reduce(
+    (acc, v) => {
+      const r = sessionThroughput(v, now);
+      return { live: acc.live + r.liveOutTps, avg: acc.avg + r.avgOutTps };
+    },
+    { live: 0, avg: 0 },
+  );
   const customized = JSON.stringify(layout) !== JSON.stringify(DEFAULT_OVERVIEW) || showHidden || !!maxActive;
   const sumPx = (a: number[]) => a.reduce((x, y) => x + y, 0);
   return (
@@ -597,6 +626,17 @@ export function Overview({ onOpen, onLocal, activeOnly = false }: { onOpen: (id:
         </h2>
         <span className="sub">{total} live · click a panel to open it</span>
         <WorkPill c={work} noun="agents" />
+        {(collectiveRate.live > 0.05 || collectiveRate.avg > 0.05) && (
+          <button
+            className={`ov-tps-pill ${collectiveRate.live > 0.05 ? 'hot' : ''}`}
+            onClick={onThroughput}
+            title={`Collective output speed across all live sessions (avg ${formatTps(collectiveRate.avg)}) — click to open Token Flow`}
+            data-testid="ov-tps-pill"
+          >
+            <Icon name="throughput" size="xs" />
+            {formatTps(collectiveRate.live > 0.05 ? collectiveRate.live : collectiveRate.avg)}
+          </button>
+        )}
         <div className="actions">
           <div className="ov-density" role="group" aria-label="Density">
             {DENSITIES.map((d) => (

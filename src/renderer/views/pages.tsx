@@ -4,6 +4,7 @@ import { InboxPage } from '../components/InboxPage';
 import { HistoryPage } from '../components/HistoryPage';
 import { LocalModelsPage } from '../components/LocalModelsPage';
 import { Overview } from '../components/Overview';
+import { TokenFlowPage } from '../components/TokenFlowPage';
 import { SessionView, type SessionViewProps } from './SessionView';
 import { Icon, type IconName } from '../components/Icon';
 import '../emptyStates.css';
@@ -107,7 +108,14 @@ export const PAGES: readonly PageDef[] = [
     title: 'Every live session side by side',
     collapsedTitle: 'All sessions',
     group: 'switch',
-    render: (ctx) => <Overview onOpen={ctx.openSession} onLocal={() => ctx.setPage('local')} activeOnly={ctx.activeOnly} />,
+    render: (ctx) => (
+      <Overview
+        onOpen={ctx.openSession}
+        onLocal={() => ctx.setPage('local')}
+        onThroughput={() => ctx.setPage('throughput')}
+        activeOnly={ctx.activeOnly}
+      />
+    ),
   },
   {
     id: 'session',
@@ -118,6 +126,16 @@ export const PAGES: readonly PageDef[] = [
     group: 'switch',
     render: (ctx) =>
       ctx.session ? <SessionView {...ctx.session} /> : <EmptySession selected={ctx.selected} known={ctx.haveSessions} onSetup={ctx.openSetup} />,
+  },
+  {
+    id: 'throughput',
+    icon: 'throughput',
+    label: 'token flow',
+    title: 'Live tok/s per model and agent, and where tokens go',
+    collapsedTitle: 'Token flow & tok/s',
+    group: 'nav',
+    testId: 'nav-throughput',
+    render: (ctx) => <TokenFlowPage currentSession={ctx.session?.view ?? null} onShowAgent={ctx.showAgent} />,
   },
   {
     id: 'inbox',
