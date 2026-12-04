@@ -248,4 +248,40 @@ describe('all-sessions overview (fixture data, 4 live sessions)', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cvis.overview.v1') ?? '{}').sizes)).toEqual({});
     await page.screenshot({ path: path.join(ART, 'overview-resize-10-reset.png') });
   });
+
+  it('keeps sidebar and overview order steady on activity and appends newcomers at the end', async () => {
+    const sidebarOrder = () => page.locator('.session-list .session-row').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.session));
+    const beforeOv = (await order()) as string[];
+    const beforeSb = (await sidebarOrder()) as string[];
+    expect(beforeOv).toEqual(beforeSb);
+
+    // Give the last session fresh activity so its mtime is strictly newest; wait past a full scan cycle
+    const lastId = beforeOv[beforeOv.length - 1];
+    const lastIdx = EXTRA.indexOf(lastId);
+    const lastFile =
+      lastIdx >= 0 ? path.join(home, 'projects', `C--other-proj-${lastIdx}`, `${lastId}.jsonl`) : path.join(home, 'projects', PROJECT, `${SID}.jsonl`);
+    const newerTs = new Date(Date.now() + 2000).toISOString();
+    fs.appendFileSync(
+      lastFile,
+      JSON.stringify({ type: 'user', sessionId: lastId, timestamp: newerTs, message: { role: 'user', content: 'fresh activity' } }) + '\n',
+    );
+    await page.waitForTimeout(3200);
+    expect(await order()).toEqual(beforeOv);
+    expect(await sidebarOrder()).toEqual(beforeSb);
+
+    // A brand-new live session comes up: it appends at the end in both sidebar and overview
+    const fifth = '77777777-7777-4777-8777-777777777777';
+    const src = fs.readFileSync(path.join(home, 'projects', PROJECT, `${SID}.jsonl`), 'utf8');
+    const dir5 = path.join(home, 'projects', 'C--other-proj-5');
+    fs.mkdirSync(dir5, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir5, `${fifth}.jsonl`),
+      src.replaceAll(SID, fifth).replaceAll('Retry + docs', 'Session number 5') +
+        JSON.stringify({ type: 'user', sessionId: fifth, timestamp: new Date(Date.now() + 4000).toISOString(), message: { role: 'user', content: 'hi' } }) +
+        '\n',
+    );
+    await vi.waitFor(async () => expect(await page.locator('.ov-panel').count()).toBe(5), { timeout: 15_000 });
+    expect(await order()).toEqual([...beforeOv, fifth]);
+    expect(await sidebarOrder()).toEqual([...beforeSb, fifth]);
+  });
 });
