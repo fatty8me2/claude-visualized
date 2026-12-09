@@ -165,6 +165,8 @@ export interface SessionState {
   startedAt: number | null;
   lastActivity: number | null;
   ended: boolean;
+  /** Claude Code's live-session registry: null = never seen in it (desktop app, older versions: timestamps decide) */
+  proc: { alive: boolean; status: string; at: number } | null;
   lastHookAt: number | null;
   warnings: number;
   eventCount: number;
@@ -296,6 +298,7 @@ export function newSession(id: string): SessionState {
     startedAt: null,
     lastActivity: null,
     ended: false,
+    proc: null,
     lastHookAt: null,
     warnings: 0,
     eventCount: 0,
@@ -341,6 +344,8 @@ export interface SessionSummary {
   mtime: number;
   size: number;
   live: boolean;
+  /** busy / idle from Claude Code's live-session registry; absent when the session is not in it */
+  procStatus?: string;
   entrypoint: string | null;
   /** which harness wrote the session: absent = Claude Code, 'opencode' = OpenCode (src/main/opencode.ts) */
   source?: string;

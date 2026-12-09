@@ -8,6 +8,9 @@ import { OverviewEncoder, ViewEncoder, type OverviewMsg, type ViewMsg } from '@c
 import { isRemoteId } from '@core/remote';
 import { orderByIds, stabilizeLiveIds } from '@core/sessionGroups';
 import { workCounts } from '@core/work';
+import { procUpdate, type LiveSession } from '@core/liveSessions';
+import { readLiveSessions } from './liveSessions';
+import { claudeHomes } from './paths';
 import { SessionIndexer, LIVE_MS } from './indexer';
 import { SessionWatcher, type BacklogLoader } from './watcher';
 import { OpenCodeSource, OpenCodeWatcher, type OpenCodeOptions } from './opencode';
@@ -29,6 +32,8 @@ const HARNESS_POLL_MS = 500;
 const KILN_POLL_MS = 400;
 const SCAN_MS = 2500;
 const PUSH_MS = 200;
+/** how often Claude Code's live-session registry (sessions/<pid>.json) is read */
+const REGISTRY_MS = 2000;
 const MAX_LIVE_WATCHERS = 12;
 const OVERVIEW_MS = 500;
 /** log lines kept per session in overview snapshots */
@@ -155,6 +160,7 @@ export class SessionManager extends EventEmitter {
     void this.scan();
     this.timers.push(setInterval(() => void this.scan(), SCAN_MS));
     this.timers.push(setInterval(() => void this.pollAll(false), POLL_MS));
+    this.timers.push(setInterval(() => this.pollRegistry(), REGISTRY_MS));
     if (!this.passive) {
       this.timers.push(setInterval(() => void this.pollAll(true), OC_POLL_MS));
       this.timers.push(setInterval(() => this.scanOpenCode(), OC_SCAN_MS));
@@ -502,6 +508,44 @@ export class SessionManager extends EventEmitter {
     this.ovVersion++;
   }
 
+  /** Claude Code's live-session registry as of the last poll: whether each session's process is alive, and busy or idle. */
+  private registry = new Map<string, LiveSession>();
+  private registrySig = '';
+
+  private pollRegistry() {
+    try {
+      this.registry = readLiveSessions(claudeHomes());
+    } catch (e) {
+      console.error('live session registry failed', e);
+      return;
+    }
+    let changed = false;
+    for (const w of this.watchers.values()) {
+      if (!w.primed) continue;
+      const rec = this.registry.get(w.sessionId);
+      const upd = procUpdate(w.state.proc, rec);
+      if (!upd) continue;
+      const ts = upd.alive ? Math.max(rec?.statusUpdatedAt ?? 0, Date.now()) : Date.now();
+      w.ingest([{ ts, src: 'transcript', ref: { sessionId: w.sessionId, agentId: null }, k: 'proc', ...upd }]);
+      this.touch(w.sessionId);
+      if (w.sessionId === this.selectedId) this.markDirty();
+      this.overviewDirty = true;
+      changed = true;
+    }
+    const sig = [...this.registry.values()]
+      .map((r) => `${r.sessionId}:${r.alive}:${r.status}`)
+      .sort()
+      .join('|');
+    if (sig !== this.registrySig) {
+      this.registrySig = sig;
+      changed = true;
+    }
+    if (changed) {
+      this.emitSessions();
+      this.emit('changed');
+    }
+  }
+
   private recentHookSessions(): string[] {
     const now = Date.now();
     return [...this.lastHookBySession.entries()].filter(([, t]) => now - t < LIVE_MS).map(([id]) => id);
@@ -513,7 +557,7 @@ export class SessionManager extends EventEmitter {
       if (w && w.primed) {
         const agents = Object.values(w.state.agents);
         s.running = agents.filter((a) => a.id !== MAIN && a.status === 'running').length;
-        s.working = workCounts(w.state.agents, Date.now()).working;
+        s.working = workCounts(w.state.agents, Date.now(), w.state.proc?.status).working;
         s.mode = w.state.mode;
         s.waiting = w.state.agents[MAIN]?.status === 'waiting';
         if (w.state.title && w.state.titleKind !== 'prompt') s.title = w.state.title;
@@ -528,6 +572,14 @@ export class SessionManager extends EventEmitter {
           agents.some((a) => a.status === 'running' && a.currentTool && Date.now() - a.lastActivity < 30 * 60_000);
         s.live = !w.state.ended && (Date.now() - s.mtime < LIVE_MS || (busy && Date.now() - s.mtime < 60 * 60_000));
       }
+      // Claude Code's own registry beats the timestamp guess; sessions it never listed keep the heuristic
+      const proc = w?.primed ? w.state.proc : null;
+      const rec = this.registry.get(s.id);
+      const alive = proc ? proc.alive : rec?.alive;
+      if (alive !== undefined) {
+        s.live = alive;
+        s.procStatus = alive ? (proc?.status ?? rec?.status) : undefined;
+      } else s.procStatus = undefined;
     }
     this.syncLiveOrder();
     this.emit('sessions', this.getSummaries());

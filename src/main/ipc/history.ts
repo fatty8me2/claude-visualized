@@ -6,12 +6,12 @@ import { kilnAgentId, kilnDurations, kilnTitle, sameDir, searchKilnRuns } from '
 import { kilnSessionId } from '../kiln';
 import { projectName, type SearchArgs, type SearchHit, type SearchResult, type SummaryArgs } from '@core/history';
 import { HistoryService } from '../history';
-import { projectsDir, testOverride } from '../paths';
+import { projectsDirs, testOverride } from '../paths';
 import type { IpcRegistrar } from './registry';
 
 /** History and analytics: a local SQLite index of every transcript, built by a worker thread (see src/main/history.ts). */
 export const registerHistoryIpc: IpcRegistrar = ({ manager }) => {
-  const service = new HistoryService(app.getPath('userData'), projectsDir());
+  const service = new HistoryService(app.getPath('userData'), projectsDirs());
   service.on('status', (s) => {
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('history', s);
   });
@@ -39,14 +39,21 @@ export const registerHistoryIpc: IpcRegistrar = ({ manager }) => {
         claimed ??
         (sums.some((s) => s.id === own)
           ? own
-          : sums
-              .filter((s) => !s.source && s.cwd && sameDir(s.cwd, r.cwd) && s.mtime >= r.startedAt)
-              .sort((x, y) => x.mtime - y.mtime)[0]?.id);
+          : sums.filter((s) => !s.source && s.cwd && sameDir(s.cwd, r.cwd) && s.mtime >= r.startedAt).sort((x, y) => x.mtime - y.mtime)[0]?.id);
       if (!sid) continue;
       const project = projectName(r.cwd || null, 'kiln');
       if (a.project && a.project !== project) continue;
       const title = sums.find((s) => s.id === sid)?.title ?? kilnTitle(r.task);
-      hits.push({ sessionId: sid, title, project, ts: r.startedAt, kind: h.field === 'task' ? 'prompt' : 'assistant', agentId: sid === own ? 'main' : kilnAgentId(r.id), agent: 'Kiln (local model)', snippet: h.snippet });
+      hits.push({
+        sessionId: sid,
+        title,
+        project,
+        ts: r.startedAt,
+        kind: h.field === 'task' ? 'prompt' : 'assistant',
+        agentId: sid === own ? 'main' : kilnAgentId(r.id),
+        agent: 'Kiln (local model)',
+        snippet: h.snippet,
+      });
     }
     return hits.length ? { ...res, hits: [...hits, ...res.hits].slice(0, Math.max(a.limit ?? 40, hits.length)) } : res;
   };

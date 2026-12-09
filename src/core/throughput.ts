@@ -310,7 +310,7 @@ export function computeTokenFlow(views: readonly SessionView[], now: number, opt
       const aIn = a.tokens.in;
       const aCache = a.tokens.cacheRead + a.tokens.cacheWrite;
       const aMetric = metric === 'out' ? aOut : aTotal;
-      const working = isWorking(a, now);
+      const working = isWorking(a, now, 0, v.proc?.status);
 
       // Skip workflow container nodes with no tokens of their own
       if (a.kind === 'workflow' && aTotal === 0) continue;

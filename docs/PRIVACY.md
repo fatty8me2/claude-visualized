@@ -15,6 +15,7 @@ macOS. The app honours `CLAUDE_CONFIG_DIR` and the test variable `CLAUDE_VIS_HOM
 | What | Where | Why |
 | --- | --- | --- |
 | Session transcripts | `~/.claude/projects/<project>/<session>.jsonl`, the `subagents/` folders beside them, and their `.meta.json` files | The session list, the agent graph, the log and the history index. Read continuously while the app runs, and never modified. |
+| Session transcripts from Kiln accounts | `~/.kiln/claude-accounts/*/projects/<project>/<session>.jsonl`, with the same `subagents/` and `.meta.json` files | The Kiln app runs Claude Code with a separate data folder per account. They are read the same way as the row above, and never modified. |
 | Claude Code settings | `~/.claude/settings.json` | Read to show which hooks and status line are installed. Written only as described under "Files the app writes". |
 | Claude Code login | `~/.claude/.credentials.json` on Windows and Linux; the macOS login keychain item `Claude Code-credentials` on macOS | The usage meters need your own login to call Anthropic's usage endpoint. The token is held in memory for that call and is never logged or shown. |
 

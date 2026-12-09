@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { ipcMain, shell } from 'electron';
-import { projectsDir } from '../paths';
+import { projectsDir, projectsDirs } from '../paths';
 import type { IpcRegistrar } from './registry';
 
 /** OS integration and window plumbing: login item / hotkey info, mini window, tray-requested settings, first-run setup status. */
@@ -12,7 +12,7 @@ export const registerSystemIpc: IpcRegistrar = ({ manager, systemInfo, applyHotk
   ipcMain.handle('main:show', () => showMain());
   ipcMain.handle('setup:status', () => ({
     projectsDir: projectsDir(),
-    projectsDirExists: fs.existsSync(projectsDir()),
+    projectsDirExists: projectsDirs().some((d) => fs.existsSync(d)),
     sessionCount: manager.getSummaries().length,
     skipOnboarding: !!process.env.CLAUDE_VIS_SKIP_ONBOARDING,
   }));

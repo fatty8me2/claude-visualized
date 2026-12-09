@@ -96,10 +96,10 @@ interface PanelProps {
 function Panel(p: PanelProps) {
   const { v, index, now, activeOnly, density, span, pinned, hidden, maximized } = p;
   const main = v.agents[MAIN];
-  const st = main ? displayStatus(main, now) : 'idle';
+  const st = main ? displayStatus(main, now, v.proc?.status) : 'idle';
   const subs = Object.values(v.agents).filter((a) => a.kind === 'agent');
   const running = subs.filter((a) => a.status === 'running').length;
-  const work = workCounts(v.agents, now);
+  const work = workCounts(v.agents, now, v.proc?.status);
   const plan = v.mode === 'plan';
   const localAgents = Object.values(v.agents).filter((a) => isLocalModel(a.model)).length;
   const tokens = v.totals.in + v.totals.out + v.totals.cacheRead + v.totals.cacheWrite;
@@ -607,7 +607,7 @@ export function Overview({
       </div>
     );
   const total = views.length;
-  const work = views.map((v) => workCounts(v.agents, now)).reduce(addCounts, { working: 0, idle: 0, finished: 0, total: 0 });
+  const work = views.map((v) => workCounts(v.agents, now, v.proc?.status)).reduce(addCounts, { working: 0, idle: 0, finished: 0, total: 0 });
   const collectiveRate = views.reduce(
     (acc, v) => {
       const r = sessionThroughput(v, now);

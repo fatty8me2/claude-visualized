@@ -28,6 +28,46 @@ function ageTree(dir: string) {
 }
 
 describe('session index', () => {
+  it('lists sessions from several roots and keeps the newest file per id', async () => {
+    // a fake HOME with ~/.claude and a Kiln account folder
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'cvis-home-'));
+    const primary = path.join(fakeHome, '.claude');
+    const acct = path.join(fakeHome, '.kiln', 'claude-accounts', 'acct');
+    const env = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, CONFIG: process.env.CLAUDE_CONFIG_DIR };
+    try {
+      const put = (root: string, id: string, at: number) => {
+        const d = path.join(root, 'projects', '-proj');
+        fs.mkdirSync(d, { recursive: true });
+        const f = path.join(d, `${id}.jsonl`);
+        fs.writeFileSync(f, JSON.stringify({ type: 'user', sessionId: id, timestamp: new Date().toISOString(), message: { content: 'hi ' + id } }) + '\n');
+        fs.utimesSync(f, new Date(at), new Date(at));
+        return f;
+      };
+      const now = Date.now();
+      put(primary, 'one', now - 5000);
+      put(primary, 'dup', now - 9000);
+      const newer = put(acct, 'dup', now - 1000);
+      delete process.env.CLAUDE_VIS_HOME;
+      delete process.env.CLAUDE_CONFIG_DIR;
+      process.env.HOME = fakeHome;
+      process.env.USERPROFILE = fakeHome;
+      const idx = new SessionIndexer();
+      expect((await idx.scan()).map((s) => s.id).sort()).toEqual(['dup', 'one']);
+      // an account folder created after launch is found on the next scan
+      put(acct, 'two', now - 4000);
+      const list = await idx.scan();
+      expect(list.map((s) => s.id).sort()).toEqual(['dup', 'one', 'two']);
+      expect(list.find((s) => s.id === 'dup')?.file).toBe(newer);
+      expect(await idx.locate('two')).toBe(path.join(acct, 'projects', '-proj', 'two.jsonl'));
+    } finally {
+      process.env.HOME = env.HOME;
+      if (env.USERPROFILE === undefined) delete process.env.USERPROFILE;
+      else process.env.USERPROFILE = env.USERPROFILE;
+      if (env.CONFIG !== undefined) process.env.CLAUDE_CONFIG_DIR = env.CONFIG;
+      fs.rmSync(fakeHome, { recursive: true, force: true });
+    }
+  });
+
   it('does not call a session live just because its file was touched', async () => {
     const { mainFile, sessionDir } = writeFixture(home);
     ageTree(sessionDir);

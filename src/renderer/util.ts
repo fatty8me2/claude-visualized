@@ -4,10 +4,13 @@ import { quietAfterMs } from '@core/work';
 
 export type DisplayStatus = 'running' | 'quiet' | 'waiting' | 'idle' | 'done' | 'error';
 
-/** "running" with no tool in flight and nothing written for a while is shown as quiet, not busy. */
-export function displayStatus(a: AgentNode, now: number): DisplayStatus {
+/** "running" with no tool in flight and nothing written for a while is shown as quiet, not busy.
+ *  procStatus is Claude Code's live registry status for the session: while the main agent is busy, the transcript
+ *  can be silent (long thinking) without being quiet. */
+export function displayStatus(a: AgentNode, now: number, procStatus?: string): DisplayStatus {
   if (a.status !== 'running') return a.status;
   if (a.currentTool) return 'running';
+  if (a.kind === 'main' && procStatus === 'busy') return 'running';
   return now - a.lastActivity > quietAfterMs(a.kind) ? 'quiet' : 'running';
 }
 

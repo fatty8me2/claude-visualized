@@ -209,7 +209,7 @@ export function PlanRail({
           {linked.length > 0 && (
             <div className="pr-chips">
               {linked.slice(0, 4).map((a) => {
-                const ds = displayStatus(a, Date.now());
+                const ds = displayStatus(a, Date.now(), view.proc?.status);
                 return (
                   <span
                     key={a.id}

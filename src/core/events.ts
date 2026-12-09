@@ -137,6 +137,9 @@ export type AgentEvent = Base &
     | { k: 'session.end'; detail?: string }
     /** a Kiln run's details for agent `agentId` ('main' when the run is the session) */
     | { k: 'kiln'; agentId: string; info: KilnInfo }
+    | { k: 'interrupt' }
+    /** Claude Code's live-session registry (sessions/<pid>.json): the process is alive or gone, and its busy/idle status */
+    | { k: 'proc'; alive: boolean; status: string }
     | { k: 'unknown'; raw: string }
   );
 

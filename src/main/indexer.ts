@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { SessionSummary } from '@core/state';
 import { cleanPrompt } from '@core/normalize';
 import { DesktopSessionIndex } from './desktopSessions';
-import { projectsDir } from './paths';
+import { projectsDirs } from './paths';
 
 const HEAD = 96 * 1024;
 const TAIL = 128 * 1024;
@@ -56,34 +56,39 @@ export class SessionIndexer {
   ) {}
 
   async scan(): Promise<SessionSummary[]> {
-    const root = this.root ?? projectsDir();
     if (this.useDesktop) await this.desktop.scan();
-    let projects: string[];
-    try {
-      projects = await fs.readdir(root);
-    } catch {
-      return [];
-    }
-    const found: { file: string; projectDir: string; id: string; mtime: number; size: number }[] = [];
-    for (const p of projects) {
-      const pdir = path.join(root, p);
-      let files: string[];
+    // re-evaluated per scan so a Kiln account folder created after launch is picked up
+    const byId = new Map<string, { file: string; projectDir: string; id: string; mtime: number; size: number }>();
+    for (const root of this.roots()) {
+      let projects: string[];
       try {
-        files = await fs.readdir(pdir);
+        projects = await fs.readdir(root);
       } catch {
         continue;
       }
-      for (const f of files) {
-        if (!f.endsWith('.jsonl')) continue;
-        const file = path.join(pdir, f);
+      for (const p of projects) {
+        const pdir = path.join(root, p);
+        let files: string[];
         try {
-          const st = await fs.stat(file);
-          found.push({ file, projectDir: p, id: f.slice(0, -6), mtime: st.mtimeMs, size: st.size });
+          files = await fs.readdir(pdir);
         } catch {
-          /* vanished */
+          continue;
+        }
+        for (const f of files) {
+          if (!f.endsWith('.jsonl')) continue;
+          const file = path.join(pdir, f);
+          try {
+            const st = await fs.stat(file);
+            const id = f.slice(0, -6);
+            // the same session id in two roots: keep the newest file
+            if ((byId.get(id)?.mtime ?? -1) < st.mtimeMs) byId.set(id, { file, projectDir: p, id, mtime: st.mtimeMs, size: st.size });
+          } catch {
+            /* vanished */
+          }
         }
       }
     }
+    const found = [...byId.values()];
     found.sort((a, b) => b.mtime - a.mtime);
     const now = Date.now();
     const out: SessionSummary[] = [];
@@ -119,22 +124,30 @@ export class SessionIndexer {
    */
   async locate(id: string): Promise<string | null> {
     if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
-    const root = this.root ?? projectsDir();
-    let projects: string[];
-    try {
-      projects = await fs.readdir(root);
-    } catch {
-      return null;
-    }
-    for (const p of projects) {
-      const file = path.join(root, p, `${id}.jsonl`);
+    let best: { file: string; mtime: number } | null = null;
+    for (const root of this.roots()) {
+      let projects: string[];
       try {
-        if ((await fs.stat(file)).isFile()) return file;
+        projects = await fs.readdir(root);
       } catch {
-        /* not in this project */
+        continue;
+      }
+      for (const p of projects) {
+        const file = path.join(root, p, `${id}.jsonl`);
+        try {
+          const st = await fs.stat(file);
+          if (st.isFile() && (!best || st.mtimeMs > best.mtime)) best = { file, mtime: st.mtimeMs };
+        } catch {
+          /* not in this project */
+        }
       }
     }
-    return null;
+    return best?.file ?? null;
+  }
+
+  /** The folders to scan: the explicit root, else every Claude Code home's projects dir (found afresh each time). */
+  private roots(): string[] {
+    return this.root ? [this.root] : projectsDirs();
   }
 
   private async meta(file: string, id: string, mtime: number, size: number): Promise<Cached | null> {

@@ -65,14 +65,19 @@ async function listSubs(sessionDir: string): Promise<{ file: string; agentId: st
 }
 
 /** Every session under the projects dir with its subagent files, newest transcript first. */
-export async function discoverSessions(projectsDir: string): Promise<SessionFiles[]> {
+export async function discoverSessions(projectsDirs: string | string[]): Promise<SessionFiles[]> {
+  const byId = new Map<string, { s: SessionFiles; mtime: number }>();
+  for (const projectsDir of Array.isArray(projectsDirs) ? projectsDirs : [projectsDirs]) await discoverIn(projectsDir, byId);
+  return [...byId.values()].sort((a, b) => b.mtime - a.mtime).map((x) => x.s);
+}
+
+async function discoverIn(projectsDir: string, found: Map<string, { s: SessionFiles; mtime: number }>): Promise<void> {
   let projects: string[];
   try {
     projects = await fs.readdir(projectsDir);
   } catch {
-    return [];
+    return;
   }
-  const found: { s: SessionFiles; mtime: number }[] = [];
   for (const p of projects) {
     const pdir = path.join(projectsDir, p);
     let files: string[];
@@ -93,11 +98,10 @@ export async function discoverSessions(projectsDir: string): Promise<SessionFile
       } catch {
         continue;
       }
-      found.push({ s: { id, projectDir: p, main, subs: await listSubs(path.join(pdir, id)) }, mtime });
+      // the same session id in two roots: keep the newest file
+      if ((found.get(id)?.mtime ?? -1) < mtime) found.set(id, { s: { id, projectDir: p, main, subs: await listSubs(path.join(pdir, id)) }, mtime });
     }
   }
-  found.sort((a, b) => b.mtime - a.mtime);
-  return found.map((x) => x.s);
 }
 
 interface Probe {
@@ -183,7 +187,7 @@ async function readNew(p: Probe, from: number): Promise<{ lines: string[]; offse
 const yieldLoop = () => new Promise<void>((r) => setImmediate(r));
 
 export interface IndexOptions {
-  projectsDir: string;
+  projectsDir: string | string[];
   onProgress?: (p: IndexProgress) => void;
   /** return true to stop early (a rebuild was asked for) */
   cancelled?: () => boolean;

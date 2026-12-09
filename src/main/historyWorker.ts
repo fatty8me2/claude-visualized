@@ -8,7 +8,7 @@ import { NO_CMD_PRIORS, type CmdPriors } from '@core/cmdEta';
 import { HistoryDb } from './historyDb';
 import { runIndex, type IndexProgress } from './historyIndex';
 
-const { dbPath, projectsDir } = workerData as { dbPath: string; projectsDir: string };
+const { dbPath, projectsDir } = workerData as { dbPath: string; projectsDir: string | string[] };
 
 let db: HistoryDb | null = null;
 let running = false;

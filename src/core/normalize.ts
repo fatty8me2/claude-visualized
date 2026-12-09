@@ -214,6 +214,7 @@ export function normalizeLine(line: string, ctx: LineContext, fallbackTs = 0): A
     if (typeof content === 'string') {
       const n = parseTaskNotification(content);
       if (n) ev({ k: 'task.notification', ...n });
+      else if (content.startsWith('[Request interrupted by user')) ev({ k: 'interrupt' });
       else if (!o.isMeta && !o.isCompactSummary) {
         const text = cleanPrompt(content);
         if (text) ev({ k: 'prompt', text });
@@ -235,6 +236,7 @@ export function normalizeLine(line: string, ctx: LineContext, fallbackTs = 0): A
         } else if (b?.type === 'text' && str(b.text) && !o.isMeta && !o.isCompactSummary) {
           const n = parseTaskNotification(b.text);
           if (n) ev({ k: 'task.notification', ...n });
+          else if (b.text.startsWith('[Request interrupted by user')) ev({ k: 'interrupt' });
           else {
             const text = cleanPrompt(b.text);
             if (text && !o.sourceToolUseID) ev({ k: 'prompt', text });

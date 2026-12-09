@@ -24,13 +24,17 @@ const ASK_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode']);
  * True while the agent itself is doing something: a tool call in flight, or output within the quiet window.
  * Not working: finished, idle between turns, waiting on you, only waiting on its subagents, or quiet.
  */
-export function isWorking(a: WorkAgent, now: number, runningChildren = 0): boolean {
+export function isWorking(a: WorkAgent, now: number, runningChildren = 0, procStatus?: string): boolean {
   if (a.kind === 'workflow' || a.status !== 'running') return false;
+  const main = a.kind === 'main';
+  // Claude Code's own registry: idle = the prompt is done; busy = still going however quiet the transcript is
+  if (main && procStatus === 'idle') return false;
   const t = a.currentTool;
   if (t) {
     if (ASK_TOOLS.has(t.name)) return false;
     return !(SPAWN_TOOLS.has(t.name) && runningChildren > 0);
   }
+  if (main && procStatus === 'busy' && runningChildren === 0) return true;
   const silent = now - a.lastActivity;
   if (runningChildren > 0) return silent <= BETWEEN_STEPS_MS;
   return silent <= quietAfterMs(a.kind);
@@ -58,21 +62,21 @@ export function runningChildren(agents: Readonly<Record<string, WorkAgent>>): Ma
 }
 
 /** Ids of the agents working right now. */
-export function workingIds(agents: Readonly<Record<string, WorkAgent>>, now: number): Set<string> {
+export function workingIds(agents: Readonly<Record<string, WorkAgent>>, now: number, procStatus?: string): Set<string> {
   const kids = runningChildren(agents);
   const out = new Set<string>();
-  for (const a of Object.values(agents)) if (isWorking(a, now, kids.get(a.id) ?? 0)) out.add(a.id);
+  for (const a of Object.values(agents)) if (isWorking(a, now, kids.get(a.id) ?? 0, procStatus)) out.add(a.id);
   return out;
 }
 
-export function workCounts(agents: Readonly<Record<string, WorkAgent>>, now: number): WorkCounts {
+export function workCounts(agents: Readonly<Record<string, WorkAgent>>, now: number, procStatus?: string): WorkCounts {
   const kids = runningChildren(agents);
   const c: WorkCounts = { working: 0, idle: 0, finished: 0, total: 0 };
   for (const a of Object.values(agents)) {
     if (a.kind === 'workflow') continue;
     c.total++;
     if (a.status === 'done' || a.status === 'error') c.finished++;
-    else if (isWorking(a, now, kids.get(a.id) ?? 0)) c.working++;
+    else if (isWorking(a, now, kids.get(a.id) ?? 0, procStatus)) c.working++;
     // a main agent waiting for your next prompt is not an idle agent, it is a finished turn
     else if (a.kind === 'main' && a.status === 'idle') c.finished++;
     else c.idle++;

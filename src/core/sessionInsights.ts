@@ -191,7 +191,7 @@ export function sessionInsights(view: SessionView, now: number): SessionInsights
 
   // subagents: counts by state, and by goal
   const counts = { running: 0, working: 0, idle: 0, waiting: 0, done: 0, error: 0, total: 0 };
-  const busyNow = workingIds(agentMap, now);
+  const busyNow = workingIds(agentMap, now, view.proc?.status);
   const byGoal = new Map<string, { running: number; done: number; error: number }>();
   for (const a of agents) {
     if (a.kind !== 'agent') continue;

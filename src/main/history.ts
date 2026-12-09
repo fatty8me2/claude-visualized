@@ -36,7 +36,7 @@ export class HistoryService extends EventEmitter {
 
   constructor(
     private userData: string,
-    private projectsDir: string,
+    private projectsDir: string | string[],
   ) {
     super();
   }

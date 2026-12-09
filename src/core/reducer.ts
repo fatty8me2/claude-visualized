@@ -561,6 +561,89 @@ export function apply(s: SessionState, e: AgentEvent): SessionState {
       }
       break;
     }
+    case 'interrupt': {
+      const a = ensureAgent(s, e.ref.agentId, ts);
+      // mark every pending tool of this agent as failed and remove it
+      for (const [id, p] of Object.entries(s.internal.pending)) {
+        if (p.agentId === a.id) {
+          const rec = a.recent.find((r) => r.id === id);
+          if (rec) {
+            rec.ok = false;
+            rec.error = 'interrupted';
+          }
+          delete s.internal.pending[id];
+        }
+      }
+      a.currentTool = null;
+
+      if (a.kind === 'main') {
+        // finish the main agent if it was running or waiting
+        if (a.status === 'running' || a.status === 'waiting') {
+          finish(a, 'idle', ts);
+          log(s, ts, MAIN, 'notice', 'interrupted');
+        }
+        // finish all non-background subagents that belong to main
+        for (const c of Object.values(s.agents)) {
+          if (c.kind === 'agent' && !c.background && c.parentId === MAIN && c.status === 'running') {
+            finish(c, 'error', ts);
+            log(s, ts, c.id, 'done', 'interrupted');
+          }
+        }
+      } else {
+        // subagent: mark as error if running
+        if (a.status === 'running') {
+          finish(a, 'error', ts);
+          log(s, ts, a.id, 'done', 'interrupted');
+        }
+      }
+      break;
+    }
+    case 'proc': {
+      const main = s.agents[MAIN];
+      s.proc = { alive: e.alive, status: e.status, at: ts };
+      if (!e.alive) {
+        // the process is gone: nothing can still be running (the user can resume, so the session is not ended)
+        for (const [id, p] of Object.entries(s.internal.pending)) {
+          const rec = s.agents[p.agentId]?.recent.find((r) => r.id === id);
+          if (rec && rec.ok === null) {
+            rec.ok = false;
+            rec.error = 'stopped';
+          }
+          delete s.internal.pending[id];
+        }
+        for (const a of Object.values(s.agents)) a.currentTool = null;
+        if (main.status === 'running' || main.status === 'waiting') finish(main, 'idle', ts);
+        for (const c of Object.values(s.agents)) {
+          if (c.kind === 'agent' && c.status === 'running') {
+            finish(c, 'error', ts);
+            log(s, ts, c.id, 'done', 'stopped (Claude Code exited)');
+          }
+        }
+      } else if (e.status === 'busy') {
+        // the registry is authoritative: transcripts lag behind a long thinking spell
+        if (main.status === 'idle' || main.status === 'done') {
+          main.status = 'running';
+          main.endedAt = null;
+          if (ts > main.lastActivity) main.lastActivity = ts;
+        }
+      } else if (e.status === 'idle') {
+        // the prompt is finished; background agents keep running
+        if (main.status === 'running') {
+          for (const [id, p] of Object.entries(s.internal.pending)) {
+            if (p.agentId !== MAIN || p.name === 'Agent' || p.name === 'Task') continue;
+            const rec = main.recent.find((r) => r.id === id);
+            if (rec && rec.ok === null) {
+              rec.ok = false;
+              rec.error = 'stopped';
+            }
+            delete s.internal.pending[id];
+          }
+          refreshCurrentTool(s, main);
+          finish(main, 'idle', ts);
+        }
+      }
+      break;
+    }
     case 'cost': {
       s.costUSD = e.totalCostUSD;
       s.costByModel = e.byModel;

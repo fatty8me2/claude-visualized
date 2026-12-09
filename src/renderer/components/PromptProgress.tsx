@@ -150,7 +150,7 @@ export function PromptProgress({ view, eta, now, stale, onSelectAgent }: PromptP
       <div className="pp-head">
         <span className="pp-eyebrow eyebrow">prompt</span>
         <span className="pp-phase" data-testid="pp-phase">
-          {phaseText(eta, stale, workCounts(view.agents, now))}
+          {phaseText(eta, stale, workCounts(view.agents, now, view.proc?.status))}
         </span>
         <span className="pp-read" data-testid="pp-read">
           {over ? (

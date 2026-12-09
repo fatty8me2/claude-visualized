@@ -267,7 +267,7 @@ export function AgentDrawer({
   }, [onClose]);
   const a = view.agents[id];
   if (!a) return null;
-  const st = displayStatus(a, now);
+  const st = displayStatus(a, now, view.proc?.status);
   const parent = a.parentId ? view.agents[a.parentId] : null;
   const goal = agentGoal(a, view.mode === 'plan');
   const kids = childCounts(view.agents, a.id);
@@ -295,7 +295,12 @@ export function AgentDrawer({
   const tokIn = a.tokens.in + a.tokens.cacheRead + a.tokens.cacheWrite;
   const rate = agentThroughput(a, now);
   return (
-    <div className={`drawer panel-raised ${famClass(a.model)} d-${st} ${live ? 'live' : ''}`} data-testid="drawer" role="dialog" aria-label={`Agent ${agentName(a)}`}>
+    <div
+      className={`drawer panel-raised ${famClass(a.model)} d-${st} ${live ? 'live' : ''}`}
+      data-testid="drawer"
+      role="dialog"
+      aria-label={`Agent ${agentName(a)}`}
+    >
       <span className="d-orbit" aria-hidden />
       <div className="d-scroll">
         <div className="d-body" key={a.id}>
@@ -358,7 +363,11 @@ export function AgentDrawer({
               </div>
             )}
             {ctx && (
-              <div className={`d-tile lv-${ctx.level}`} data-k="ctx" title={ctx.windowKnown ? `${formatTokens(ctx.tokens)} of ${formatTokens(ctx.size)} context` : `${formatTokens(ctx.tokens)} context`}>
+              <div
+                className={`d-tile lv-${ctx.level}`}
+                data-k="ctx"
+                title={ctx.windowKnown ? `${formatTokens(ctx.tokens)} of ${formatTokens(ctx.size)} context` : `${formatTokens(ctx.tokens)} context`}
+              >
                 <span className="tk">context</span>
                 <Roll text={ctx.windowKnown ? `${ctx.pct}%` : formatTokens(ctx.tokens)} />
                 <span className="ts d-meter">
@@ -405,122 +414,122 @@ export function AgentDrawer({
             <span className="k">started</span>
             <span className="v">{clock(a.startedAt)}</span>
           </div>
-      {a.kiln && <KilnPanel k={a.kiln} />}
-      {task && (
-        <section>
-          <h4>
-            {a.kind === 'main' ? 'latest prompt' : 'task'}
-            <CopyButton text={task} title="Copy the task" />
-          </h4>
-          <Task text={task} />
-        </section>
-      )}
-      {children.length > 0 && (
-        <section>
-          <h4>
-            subagents · {kids.running ? `${kids.running} running of ` : ''}
-            {children.length}
-          </h4>
-          <div className="kids" data-testid="drawer-children">
-            {children.slice(0, MAX_CHILDREN).map((c) => {
-              const cs = displayStatus(c, now);
-              return (
-                <button key={c.id} className={`kid ${famClass(c.model)} st-${cs}`} onClick={() => onSelect(c.id)} title={c.description || agentName(c)}>
-                  <span className={`status ${cs}`}>
-                    <StatusText st={cs} />
-                  </span>
-                  <span className="kn">{c.description || agentName(c)}</span>
-                </button>
-              );
-            })}
-            {children.length > MAX_CHILDREN && <span className="more">+{children.length - MAX_CHILDREN} more</span>}
-          </div>
-        </section>
-      )}
-      {timeline.length > 0 && (
-        <section>
-          <h4>recent activity</h4>
-          <div className="dtl" data-testid="timeline">
-            {timeline.map((r, ri) => {
-              const open = !!r.error && toggled.has(r.id) !== (r.id === newestErr);
-              return (
-                <div key={r.id} className="tl-wrap">
-                  <div
-                    className={`tl ${r.ok === false ? 'bad' : r.ok === null ? 'run' : ''} ${r.error ? 'has-err' : ''}`}
-                    title={r.error ? 'Click to show or hide what it said' : `${toolLabel(r.name)} ${r.summary}`}
-                    onClick={r.error ? () => toggle(r.id) : undefined}
-                  >
-                    <span className="t">{clock(r.ts)}</span>
-                    <span className="ic">
-                      <Icon name={TOOL_ICON[toolCategory(r.name)]} size="xs" />
-                    </span>
-                    <span className="tx">
-                      <b>{toolLabel(r.name)}</b> {r.summary}
-                    </span>
-                    <span className="gap" title={`about ${formatDuration(gaps[ri])} until the next call`}>
-                      <i style={{ transform: `scaleX(${Math.max(0.04, gaps[ri] / maxGap)})` }} />
-                    </span>
-                    <span className="ok">
-                      <Icon name={r.ok === null ? 'running' : r.ok ? 'done' : 'error'} size="xs" />
-                    </span>
-                  </div>
-                  {open && (
-                    <pre className="tl-err" data-testid="tool-error">
-                      {r.error}
-                    </pre>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-      {a.files.length > 0 && (
-        <section>
-          <h4>files · {a.files.length}</h4>
-          <div className="chips" data-testid="files">
-            {[...a.files].reverse().map((f) => (
-              <span key={f} className="chip" data-tone="text" title={f}>
-                {base(f)}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-      {a.commands.length > 0 && (
-        <section>
-          <h4>commands</h4>
-          <div className="cmds" data-testid="commands">
-            {[...a.commands].reverse().map((c, i) => (
-              <div key={i} title={c}>
-                <span className="pr">❯</span>
-                <span className="cx">{c.split('\n')[0]}</span>
-                <CopyButton text={c} title="Copy the command" />
+          {a.kiln && <KilnPanel k={a.kiln} />}
+          {task && (
+            <section>
+              <h4>
+                {a.kind === 'main' ? 'latest prompt' : 'task'}
+                <CopyButton text={task} title="Copy the task" />
+              </h4>
+              <Task text={task} />
+            </section>
+          )}
+          {children.length > 0 && (
+            <section>
+              <h4>
+                subagents · {kids.running ? `${kids.running} running of ` : ''}
+                {children.length}
+              </h4>
+              <div className="kids" data-testid="drawer-children">
+                {children.slice(0, MAX_CHILDREN).map((c) => {
+                  const cs = displayStatus(c, now);
+                  return (
+                    <button key={c.id} className={`kid ${famClass(c.model)} st-${cs}`} onClick={() => onSelect(c.id)} title={c.description || agentName(c)}>
+                      <span className={`status ${cs}`}>
+                        <StatusText st={cs} />
+                      </span>
+                      <span className="kn">{c.description || agentName(c)}</span>
+                    </button>
+                  );
+                })}
+                {children.length > MAX_CHILDREN && <span className="more">+{children.length - MAX_CHILDREN} more</span>}
               </div>
-            ))}
+            </section>
+          )}
+          {timeline.length > 0 && (
+            <section>
+              <h4>recent activity</h4>
+              <div className="dtl" data-testid="timeline">
+                {timeline.map((r, ri) => {
+                  const open = !!r.error && toggled.has(r.id) !== (r.id === newestErr);
+                  return (
+                    <div key={r.id} className="tl-wrap">
+                      <div
+                        className={`tl ${r.ok === false ? 'bad' : r.ok === null ? 'run' : ''} ${r.error ? 'has-err' : ''}`}
+                        title={r.error ? 'Click to show or hide what it said' : `${toolLabel(r.name)} ${r.summary}`}
+                        onClick={r.error ? () => toggle(r.id) : undefined}
+                      >
+                        <span className="t">{clock(r.ts)}</span>
+                        <span className="ic">
+                          <Icon name={TOOL_ICON[toolCategory(r.name)]} size="xs" />
+                        </span>
+                        <span className="tx">
+                          <b>{toolLabel(r.name)}</b> {r.summary}
+                        </span>
+                        <span className="gap" title={`about ${formatDuration(gaps[ri])} until the next call`}>
+                          <i style={{ transform: `scaleX(${Math.max(0.04, gaps[ri] / maxGap)})` }} />
+                        </span>
+                        <span className="ok">
+                          <Icon name={r.ok === null ? 'running' : r.ok ? 'done' : 'error'} size="xs" />
+                        </span>
+                      </div>
+                      {open && (
+                        <pre className="tl-err" data-testid="tool-error">
+                          {r.error}
+                        </pre>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+          {a.files.length > 0 && (
+            <section>
+              <h4>files · {a.files.length}</h4>
+              <div className="chips" data-testid="files">
+                {[...a.files].reverse().map((f) => (
+                  <span key={f} className="chip" data-tone="text" title={f}>
+                    {base(f)}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+          {a.commands.length > 0 && (
+            <section>
+              <h4>commands</h4>
+              <div className="cmds" data-testid="commands">
+                {[...a.commands].reverse().map((c, i) => (
+                  <div key={i} title={c}>
+                    <span className="pr">❯</span>
+                    <span className="cx">{c.split('\n')[0]}</span>
+                    <CopyButton text={c} title="Copy the command" />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          <MixBars a={a} />
+          {a.lastText && (
+            <section>
+              <h4>
+                last message
+                <CopyButton text={a.lastText} title="Copy the message" />
+              </h4>
+              <div className="last">{a.lastText}</div>
+            </section>
+          )}
+          <div className="drawer-acts">
+            <button onClick={() => onFilterLog(a.id)} title="Show only this agent's lines in the session log">
+              show in log
+            </button>
+            {onShowInTimeline && (
+              <button onClick={onShowInTimeline} title="Switch to the timeline with this agent selected">
+                show in timeline
+              </button>
+            )}
           </div>
-        </section>
-      )}
-      <MixBars a={a} />
-      {a.lastText && (
-        <section>
-          <h4>
-            last message
-            <CopyButton text={a.lastText} title="Copy the message" />
-          </h4>
-          <div className="last">{a.lastText}</div>
-        </section>
-      )}
-      <div className="drawer-acts">
-        <button onClick={() => onFilterLog(a.id)} title="Show only this agent's lines in the session log">
-          show in log
-        </button>
-        {onShowInTimeline && (
-          <button onClick={onShowInTimeline} title="Switch to the timeline with this agent selected">
-            show in timeline
-          </button>
-        )}
-      </div>
         </div>
       </div>
     </div>

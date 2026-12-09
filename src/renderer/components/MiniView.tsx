@@ -31,7 +31,7 @@ export function MiniView() {
         .slice(-4)
     : [];
   const plan = view?.mode === 'plan';
-  const st = main ? displayStatus(main, now) : 'idle';
+  const st = main ? displayStatus(main, now, view.proc?.status) : 'idle';
   // the live view is the full SessionView, so the same estimate as the main window; recomputed on a 15 s tick
   const tick = coarseNow(now);
   const project = view?.cwd?.split(/[\\/]/).filter(Boolean).pop() ?? null;
@@ -74,7 +74,7 @@ export function MiniView() {
           {eta && <EtaLine prompt={eta} now={tick} mini />}
           {(running.length > 0 || recentDone.length > 0) && (
             <div className="mini-chips">
-              <WorkPill c={workCounts(view.agents, now)} size="sm" />
+              <WorkPill c={workCounts(view.agents, now, view.proc?.status)} size="sm" />
               {running.map((a) => {
                 const ins = agentInsight(view.agents, a, now);
                 return (

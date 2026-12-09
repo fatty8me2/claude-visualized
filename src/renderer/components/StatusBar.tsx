@@ -40,9 +40,9 @@ function Lamps({ agents, running }: { agents: number; running: number }) {
 
 export function StatusBar({ view, now, hookSrv, replaying }: { view: SessionView; now: number; hookSrv: HookServerStatusView | null; replaying: boolean }) {
   const main = view.agents[MAIN];
-  const work = workCounts(view.agents, now);
+  const work = workCounts(view.agents, now, view.proc?.status);
   const running = work.working;
-  const st = main ? displayStatus(main, now) : 'idle';
+  const st = main ? displayStatus(main, now, view.proc?.status) : 'idle';
   const split = tokensByProvider(view.agents, view.totals);
   // hosted tokens: Claude's, or Gemini's in an Antigravity session (neither is local)
   const t = addUsage(split.claude, split.gemini);

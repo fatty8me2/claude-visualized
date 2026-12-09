@@ -7,7 +7,19 @@ import { GraphCamera, targetFor } from './GraphCamera';
 import { CAMERA, intersects } from '@core/graphCamera';
 import { CameraAnimator } from '../graphCamera';
 import { COMPACT_LAYOUT, DEFAULT_LAYOUT, layoutAgents, type LayoutOptions } from '@core/layout';
-import { clampZoom, columnsForWidth, createFlipGuard, fitScale, nextCardMode, steadySize, stickyScale, zoomAnchor, ZOOM, type CardMode, type StickyZoom } from '@core/graphZoom';
+import {
+  clampZoom,
+  columnsForWidth,
+  createFlipGuard,
+  fitScale,
+  nextCardMode,
+  steadySize,
+  stickyScale,
+  zoomAnchor,
+  ZOOM,
+  type CardMode,
+  type StickyZoom,
+} from '@core/graphZoom';
 import { MAIN, type AgentNode, type SessionView } from '@core/state';
 import { formatDuration, formatTokens, modeLabel, modelFamily, modelLabel } from '@core/summarize';
 import { agentThroughput, formatTps } from '@core/throughput';
@@ -146,13 +158,22 @@ interface KidStats {
 }
 
 /** everything on a card that depends on the clock; compact cards show less, so they re-render less */
-function cardTime(a: AgentNode, now: number, kids: KidStats, compact: boolean, priors: EtaPriors, cmdPriors: CmdPriors, project: string | null) {
-  const st = displayStatus(a, now);
+function cardTime(
+  a: AgentNode,
+  now: number,
+  kids: KidStats,
+  compact: boolean,
+  priors: EtaPriors,
+  cmdPriors: CmdPriors,
+  project: string | null,
+  procStatus?: string,
+) {
+  const st = displayStatus(a, now, procStatus);
   // the shell command it is running, counting down to its expected end (src/core/cmdEta.ts)
   const cmd = st === 'running' || st === 'quiet' ? cmdStripModel(agentCmdEta(a, now, cmdPriors, project)) : null;
   const cmdKey = cmdStripKey(cmd);
   // open but not doing anything itself (waiting on its subagents, or quiet): the card is toned down
-  const resting = (st === 'running' || st === 'quiet') && a.kind !== 'workflow' && !isWorking(a, now, kids.running);
+  const resting = (st === 'running' || st === 'quiet') && a.kind !== 'workflow' && !isWorking(a, now, kids.running, procStatus);
   const act = describeActivity(a, { now, runningChildren: kids.running, totalChildren: kids.total });
   const dur = act.since != null && now - act.since >= 1000 ? formatDuration(now - act.since) : '';
   if (compact)
@@ -203,6 +224,7 @@ const NodeCard = memo(function NodeCard({
   priors,
   cmdPriors,
   project,
+  procStatus,
   mainBar,
   motion,
   x,
@@ -226,6 +248,8 @@ const NodeCard = memo(function NodeCard({
   /** past shell-command durations, and the session's project, for the running-command countdown */
   cmdPriors: CmdPriors;
   project: string | null;
+  /** the session's live process status (Claude Code's registry): while the main agent is busy, silence is not quiet */
+  procStatus?: string;
   /** the main card's prompt estimate, as primitives-only data that changes about once a minute; null elsewhere */
   mainBar: BarEst | null;
   motion: MotionTracker;
@@ -242,8 +266,8 @@ const NodeCard = memo(function NodeCard({
   onFold: (id: string) => void;
 }) {
   const kids = { total: kidsTotal, running: kidsRunning };
-  const now = useClockKey(clock, (n) => cardTime(a, n, kids, compact, priors, cmdPriors, project).key);
-  const { st, resting, elapsedText, act, dur, spark, bar, cmd } = cardTime(a, now, kids, compact, priors, cmdPriors, project);
+  const now = useClockKey(clock, (n) => cardTime(a, n, kids, compact, priors, cmdPriors, project, procStatus).key);
+  const { st, resting, elapsedText, act, dur, spark, bar, cmd } = cardTime(a, now, kids, compact, priors, cmdPriors, project, procStatus);
   const isMain = a.kind === 'main';
   const model = a.model ? modelLabel(a.model) : a.kind === 'workflow' ? 'workflow' : '—';
   const plan = mode === 'plan';
@@ -603,7 +627,7 @@ export function AgentGraph({
     let key = '';
     const map = new Map<string, EdgeMeta>();
     const all = Object.values(view.agents);
-    const stat = all.map((a) => displayStatus(a, now));
+    const stat = all.map((a) => displayStatus(a, now, view.proc?.status));
     // a tool call in flight makes the packets burn brighter; reported only while the edge layer is not calm (few running agents)
     const showTool = stat.filter((s) => s === 'running').length <= MANY_RUNNING;
     all.forEach((a, i) => {
@@ -616,7 +640,7 @@ export function AgentGraph({
     if (metaRef.current.key === key) return metaRef.current.map;
     metaRef.current = { key, map };
     return map;
-  }, [view.agents, now]);
+  }, [view.agents, view.proc?.status, now]);
   const focus = useMemo(() => {
     if (!hoverId) return highlight;
     const s = new Set(highlight);
@@ -738,7 +762,6 @@ export function AgentGraph({
   useEffect(() => {
     if (embedded || !selectedAgent) return;
     flyTo(selectedAgent, drawerPx(), true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAgent, embedded, flyTo]);
 
   // new agents: the main node pulses when it spawns a child; one that appears out of view is followed when the user is hands-off
@@ -840,7 +863,7 @@ export function AgentGraph({
               fold all
             </button>
           )}
-          <WorkPill c={workCounts(view.agents, now)} size="lg" />
+          <WorkPill c={workCounts(view.agents, now, view.proc?.status)} size="lg" />
           <span
             className="badge graph-count"
             data-running={running}
@@ -927,6 +950,7 @@ export function AgentGraph({
                 priors={priors}
                 cmdPriors={cmdPriors}
                 project={project}
+                procStatus={view.proc?.status}
                 mainBar={n.id === MAIN ? mainBar : null}
                 motion={motion}
                 x={n.x}

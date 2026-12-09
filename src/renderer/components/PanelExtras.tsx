@@ -253,7 +253,7 @@ export const AgentTable = memo(function AgentTable({ v, now, rows }: { v: Sessio
         <span className="r">tokens</span>
       </div>
       {shown.map((a) => {
-        const st = displayStatus(a, now);
+        const st = displayStatus(a, now, v.proc?.status);
         const end = a.endedAt ?? (a.status === 'running' ? now : a.lastActivity);
         return (
           <div key={a.id} className={`trow ${st} ${famClass(a.model)}`}>
