@@ -1,4 +1,4 @@
-/* Token Flow & Speed page: live collective tok/s hero, animated Sankey particle flow, model cards and agent leaderboard. */
+/* Token Flow & Speed page: glowing telemetry hero, photon-conduit flow canvas, interactive model cards and Agent Dashboard. */
 
 .tf-page {
   display: flex;
@@ -62,7 +62,7 @@
 .tf-seg {
   display: inline-flex;
   align-items: center;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, var(--bg));
   border: 1px solid var(--line);
   border-radius: var(--r-2);
   padding: 2px;
@@ -80,7 +80,8 @@
   cursor: pointer;
   transition:
     background-color var(--dur-1),
-    color var(--dur-1);
+    color var(--dur-1),
+    box-shadow var(--dur-1);
 }
 
 .tf-seg > button:hover:not(:disabled) {
@@ -91,7 +92,7 @@
 .tf-seg > button.on {
   background: var(--accent-soft);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opus) 40%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opus) 45%, transparent);
 }
 
 .tf-seg > button:disabled {
@@ -99,44 +100,168 @@
   cursor: default;
 }
 
+/* Shared model family CSS custom property mapping */
+.fam-opus {
+  --mc: var(--opus);
+}
+.fam-sonnet {
+  --mc: var(--sonnet);
+}
+.fam-haiku {
+  --mc: var(--haiku);
+}
+.fam-fable {
+  --mc: var(--fable);
+}
+.fam-gemini {
+  --mc: #5cd6d6;
+}
+.fam-local {
+  --mc: #5fc7d9;
+}
+.fam-inkling {
+  --mc: #e08ad0;
+}
+.fam-other {
+  --mc: var(--other);
+}
+
+/* Shared goal CSS custom property mapping */
+.g-search {
+  --gc: var(--goal-search);
+}
+.g-research {
+  --gc: var(--goal-research);
+}
+.g-plan {
+  --gc: var(--goal-plan);
+}
+.g-build {
+  --gc: var(--goal-build);
+}
+.g-test {
+  --gc: var(--goal-test);
+}
+.g-review {
+  --gc: var(--goal-review);
+}
+.g-debug {
+  --gc: var(--goal-debug);
+}
+.g-docs {
+  --gc: var(--goal-docs);
+}
+.g-workflow {
+  --gc: var(--goal-workflow);
+}
+.g-general {
+  --gc: var(--goal-general);
+}
+.g-out {
+  --gc: var(--ok);
+}
+.g-in {
+  --gc: var(--sonnet);
+}
+.g-cacheRead {
+  --gc: var(--haiku);
+}
+.g-cacheWrite {
+  --gc: var(--opus);
+}
+
 /* Hero telemetry strip */
 .tf-hero {
+  position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(220px, 1.1fr) minmax(240px, 1.3fr) minmax(220px, 1fr);
+  grid-template-columns: minmax(230px, 1.08fr) minmax(260px, 1.32fr) minmax(230px, 1.05fr);
   gap: 14px;
   padding: 16px 18px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--opus) 10%, var(--panel)) 0%,
-    var(--panel) 55%,
-    color-mix(in srgb, var(--haiku) 7%, var(--panel)) 100%
-  );
-  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 65% 110% at 10% 0%, color-mix(in srgb, var(--opus) 14%, transparent) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 100% at 92% 100%, color-mix(in srgb, var(--haiku) 10%, transparent) 0%, transparent 65%),
+    var(--panel);
+  border: 1px solid color-mix(in srgb, var(--opus) 24%, var(--line));
   border-radius: var(--r-3);
-  box-shadow: var(--shadow-1);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
   align-items: center;
+}
+
+.tf-hero.live {
+  border-color: color-mix(in srgb, var(--ok) 26%, color-mix(in srgb, var(--opus) 32%, var(--line)));
+}
+
+.tf-hero.live::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 60%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--opus), var(--ok), transparent);
+  opacity: 0.75;
+  animation: tfEdgeSweep 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tfEdgeSweep {
+  0% {
+    transform: translateX(-35%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(260%);
+    opacity: 0;
+  }
 }
 
 @container (max-width: 960px) {
   .tf-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.tf-hero > * {
+  min-width: 0;
 }
 
 .tf-hero-main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .tf-hero-label {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
   font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
   color: var(--muted);
   text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tf-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ok) 38%, transparent);
+  color: var(--ok);
+  font-size: 9.5px;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
@@ -150,7 +275,9 @@
 
 .tf-live-dot.on {
   background: var(--ok);
-  box-shadow: 0 0 8px var(--ok);
+  box-shadow:
+    0 0 8px var(--ok),
+    0 0 14px color-mix(in srgb, var(--ok) 55%, transparent);
   animation: tfPulse 1.8s ease-in-out infinite;
 }
 
@@ -162,23 +289,31 @@
   }
   50% {
     opacity: 0.55;
-    transform: scale(0.82);
+    transform: scale(0.8);
   }
 }
 
 .tf-hero-big {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
   color: var(--text);
-  text-shadow: 0 0 24px color-mix(in srgb, var(--opus) 45%, transparent);
+  text-shadow: 0 0 26px color-mix(in srgb, var(--opus) 45%, transparent);
+}
+
+.tf-hero-big.hot {
+  background: linear-gradient(95deg, #ffffff 0%, #e8e0ff 55%, #b5f5cc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--opus) 42%, transparent));
 }
 
 .tf-hero-sub {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   font-size: var(--fs-xs);
   color: var(--muted);
 }
@@ -188,21 +323,106 @@
   font-weight: 600;
 }
 
-/* 60s collective waveform */
+/* Stacked token composition bar (Out / In / Cache) */
+.tf-hero-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.tf-mix-bar {
+  display: flex;
+  height: 5px;
+  width: 100%;
+  background: var(--track);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  gap: 1.5px;
+}
+
+.tf-mix-bar.compact {
+  height: 4px;
+}
+
+.tf-mix-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 260ms var(--ease-out);
+}
+
+.tf-mix-bar .seg-out {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ok) 80%, #fff), var(--ok));
+}
+.tf-mix-bar .seg-in {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sonnet) 80%, #fff), var(--sonnet));
+}
+.tf-mix-bar .seg-cache {
+  background: linear-gradient(90deg, var(--haiku), var(--opus));
+}
+
+.tf-hero-mix-cap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.tf-hero-mix-cap span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.k-out,
+.k-in,
+.k-cache {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.k-out {
+  background: var(--ok);
+}
+.k-in {
+  background: var(--sonnet);
+}
+.k-cache {
+  background: var(--haiku);
+}
+
+/* 60s collective glowing spline waveform */
 .tf-wave {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 10px 4px;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  gap: 4px;
+  padding: 8px 11px 6px;
+  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   border-radius: var(--r-2);
+  box-shadow: inset 0 1px 12px rgb(0 0 0 / 0.35);
+}
+
+.tf-wave.live {
+  border-color: color-mix(in srgb, var(--opus) 32%, var(--line));
 }
 
 .tf-wave svg {
   width: 100%;
-  height: 54px;
+  height: 62px;
   display: block;
+  cursor: crosshair;
+}
+
+.tf-wave-tip circle:first-child {
+  animation: tfPulse 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .tf-wave-cap {
@@ -213,51 +433,109 @@
   color: var(--faint);
 }
 
-/* Majority callout */
+.tf-wave-cap b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.tf-wave-hover {
+  color: var(--opus);
+}
+
+.tf-wave-hover b {
+  color: var(--text);
+}
+
+/* Majority callout with glowing proportion bars */
 .tf-majority {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 13px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   border-radius: var(--r-2);
 }
 
 .tf-maj-title {
   font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
+  font-size: 10px;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .tf-maj-rows {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tf-maj-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
 .tf-maj-row {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
   font-size: var(--fs-xs);
+  min-width: 0;
 }
 
 .tf-maj-row .k {
   color: var(--muted);
   font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
   flex-shrink: 0;
 }
 
 .tf-maj-row b {
   color: var(--text);
   font-weight: 600;
+  margin-left: auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tf-maj-row b[class*='fam-'] {
+  color: var(--mc, var(--text));
+}
+
+.tf-maj-row b[class*='g-'] {
+  color: var(--gc, var(--text));
+}
+
+.tf-maj-pct {
+  font-size: var(--fs-2xs);
+  color: var(--text-2);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.tf-maj-bar {
+  height: 3.5px;
+  background: var(--track);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.tf-maj-bar i {
+  --bar-c: var(--gc, var(--mc, var(--opus)));
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bar-c) 45%, transparent), var(--bar-c));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bar-c) 65%, transparent);
+  transition: width 300ms var(--ease-out);
 }
 
 /* Section cards */
@@ -272,7 +550,13 @@
 }
 
 .tf-flow-card {
-  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--opus) 8%, var(--panel)) 0%, var(--panel) 72%);
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, color-mix(in srgb, var(--opus) 12%, transparent) 0%, transparent 72%),
+    var(--panel);
+  border-color: color-mix(in srgb, var(--opus) 26%, var(--line));
+  box-shadow:
+    var(--shadow-1),
+    0 0 36px -18px color-mix(in srgb, var(--opus) 45%, transparent);
 }
 
 .tf-sec-head {
@@ -283,26 +567,35 @@
   flex-wrap: wrap;
 }
 
+.tf-sec-title h3,
 .tf-sec-head h3 {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .tf-sec-sub {
+  display: block;
+  margin-top: 2px;
   font-size: var(--fs-xs);
   color: var(--muted);
 }
 
-/* Interactive Canvas */
+/* Interactive Photon Conduit Canvas */
 .tf-canvas-wrap {
   position: relative;
   width: 100%;
-  min-height: 300px;
+  min-height: 340px;
   border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  background: #0c0a14;
+  border: 1px solid color-mix(in srgb, var(--opus) 22%, var(--line));
+  box-shadow:
+    inset 0 0 32px rgb(0 0 0 / 0.65),
+    0 0 0 1px rgb(255 255 255 / 0.02);
   overflow: hidden;
 }
 
@@ -320,6 +613,16 @@
   text-align: center;
   color: var(--muted);
   font-size: var(--fs-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.tf-reset-btn {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 4px 10px;
 }
 
 /* Hover tooltip */
@@ -327,21 +630,23 @@
   position: absolute;
   pointer-events: none;
   z-index: 10;
-  width: 218px;
+  width: 226px;
   padding: 10px 12px;
-  background: color-mix(in srgb, var(--panel-2) 94%, var(--bg));
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--panel-2) 92%, #08060f);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--opus) 35%, var(--line-2));
   border-radius: var(--r-2);
-  box-shadow: var(--shadow-2);
+  box-shadow:
+    0 12px 32px -4px rgb(0 0 0 / 0.72),
+    0 0 18px -8px color-mix(in srgb, var(--opus) 50%, transparent);
   font-size: var(--fs-xs);
 }
 
 .tf-tt-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
+  gap: 7px;
+  margin-bottom: 3px;
 }
 
 .tf-tt-head strong {
@@ -393,81 +698,80 @@
 }
 
 .tf-tt-hint {
-  margin-top: 6px;
-  padding-top: 5px;
+  margin-top: 7px;
+  padding-top: 6px;
   border-top: 1px solid var(--line);
   color: var(--opus);
   font-size: var(--fs-2xs);
   font-family: var(--font-mono);
 }
 
+/* Active model filter pill */
+.tf-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--opus) 16%, var(--panel-2));
+  border: 1px solid color-mix(in srgb, var(--opus) 50%, var(--line));
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
 /* Model cards */
 .tf-model-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
   gap: 10px;
 }
 
 .tf-mcard {
-  --mc: var(--other);
-  background: var(--panel-2);
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  width: 100%;
+  background:
+    radial-gradient(ellipse 90% 80% at 100% 0%, color-mix(in srgb, var(--mc, var(--other)) 11%, transparent) 0%, transparent 65%),
+    var(--panel-2);
   border: 1px solid var(--line);
-  border-top: 2px solid var(--mc);
+  border-top: 2px solid var(--mc, var(--other));
   border-radius: var(--r-2);
-  padding: 11px 12px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 7px;
+  cursor: pointer;
   transition:
+    transform var(--dur-1) var(--ease-out),
     border-color var(--dur-1),
-    box-shadow var(--dur-2);
+    box-shadow var(--dur-2),
+    background-color var(--dur-1);
+}
+
+.tf-mcard .tf-bar-track {
+  flex: none;
+  width: 100%;
+}
+
+.tf-mcard:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--mc) 55%, var(--line-2));
+  border-top-color: var(--mc);
+  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--mc) 55%, transparent);
 }
 
 .tf-mcard.live {
-  box-shadow: 0 0 18px -8px color-mix(in srgb, var(--mc) 55%, transparent);
+  box-shadow: 0 0 22px -10px color-mix(in srgb, var(--mc) 60%, transparent);
 }
 
-.tf-mcard.fam-opus,
-.tf-bar-track.fam-opus,
-.tf-mspark.fam-opus,
-.tf-mchip.fam-opus {
-  --mc: var(--opus);
-}
-.tf-mcard.fam-sonnet,
-.tf-bar-track.fam-sonnet,
-.tf-mspark.fam-sonnet,
-.tf-mchip.fam-sonnet {
-  --mc: var(--sonnet);
-}
-.tf-mcard.fam-haiku,
-.tf-bar-track.fam-haiku,
-.tf-mspark.fam-haiku,
-.tf-mchip.fam-haiku {
-  --mc: var(--haiku);
-}
-.tf-mcard.fam-fable,
-.tf-bar-track.fam-fable,
-.tf-mspark.fam-fable,
-.tf-mchip.fam-fable {
-  --mc: var(--fable);
-}
-.tf-mcard.fam-gemini,
-.tf-bar-track.fam-gemini,
-.tf-mspark.fam-gemini,
-.tf-mchip.fam-gemini {
-  --mc: #5cd6d6;
-}
-.tf-mcard.fam-local,
-.tf-bar-track.fam-local,
-.tf-mspark.fam-local,
-.tf-mchip.fam-local {
-  --mc: #5fc7d9;
-}
-.tf-mcard.fam-inkling,
-.tf-bar-track.fam-inkling,
-.tf-mspark.fam-inkling,
-.tf-mchip.fam-inkling {
-  --mc: #e08ad0;
+.tf-mcard.selected {
+  border-color: var(--mc);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mc) 50%, transparent),
+    0 0 26px -8px color-mix(in srgb, var(--mc) 65%, transparent);
 }
 
 .tf-mhead {
@@ -480,23 +784,56 @@
 .tf-mname {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-weight: 600;
   color: var(--text);
   font-size: var(--fs-sm);
+  min-width: 0;
+}
+
+.tf-mname-txt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tf-mhead-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .tf-fam-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  flex-shrink: 0;
   background: var(--mc);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--mc) 70%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mc) 75%, transparent);
+}
+
+.tf-fam-dot.pulse {
+  animation: tfPulse 1.8s ease-in-out infinite;
+}
+
+.tf-live-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
 }
 
 .tf-mprov {
   font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
+  font-size: 10px;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -508,9 +845,17 @@
   gap: 8px;
 }
 
+.tf-mrate-l {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
 .tf-mrate b {
   font-size: var(--fs-lg);
   color: var(--mc);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--mc) 40%, transparent);
 }
 
 .tf-mavg {
@@ -518,8 +863,13 @@
   color: var(--muted);
 }
 
+.tf-mpct {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
 .tf-bar-track {
-  --mc: var(--opus);
   height: 5px;
   background: var(--track);
   border-radius: var(--r-pill);
@@ -529,30 +879,28 @@
 
 .tf-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 65%, transparent), var(--mc));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mc, var(--opus)) 55%, transparent), var(--mc, var(--opus)));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mc, var(--opus)) 55%, transparent);
   border-radius: var(--r-pill);
   transition: width 260ms var(--ease-out);
 }
 
-.tf-mspark {
-  --mc: var(--other);
-  display: grid;
-  grid-template-columns: repeat(30, 1fr);
-  gap: 1.5px;
-  height: 18px;
-  align-items: end;
+/* Smooth glowing SVG sparkline */
+.tf-spark-svg {
+  width: 100%;
+  height: 24px;
 }
 
-.tf-mspark i {
-  display: block;
+.tf-spark-svg.compact {
+  width: 78px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.tf-spark-svg svg {
+  width: 100%;
   height: 100%;
-  background: var(--line);
-  border-radius: 1px;
-  transform-origin: bottom;
-}
-
-.tf-mspark i.on {
-  background: var(--mc);
+  display: block;
 }
 
 .tf-mfoot {
@@ -562,7 +910,328 @@
   color: var(--muted);
 }
 
-/* Agent leaderboard table */
+.tf-mfoot-live {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* ================================================================
+   Overhauled Agent Dashboard Section
+   ================================================================ */
+.tf-agent-dash {
+  background:
+    radial-gradient(ellipse 60% 35% at 0% 0%, color-mix(in srgb, var(--haiku) 7%, transparent) 0%, transparent 65%),
+    var(--panel);
+}
+
+.tf-dash-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tf-dash-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tf-dash-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ok) 36%, transparent);
+  color: var(--ok);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.tf-dash-count {
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+}
+
+.tf-dash-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tf-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  height: 26px;
+  background: color-mix(in srgb, var(--bg) 75%, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  color: var(--muted);
+  transition: border-color var(--dur-1);
+}
+
+.tf-search:focus-within {
+  border-color: color-mix(in srgb, var(--opus) 65%, var(--line));
+  color: var(--text);
+}
+
+.tf-search input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  width: 122px;
+}
+
+.tf-search-clear {
+  border: 0;
+  background: transparent;
+  padding: 1px;
+  color: var(--muted);
+}
+
+.tf-search-clear:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Telemetry Agent Card Grid */
+.tf-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(276px, 1fr));
+  gap: 10px;
+}
+
+@container (max-width: 560px) {
+  .tf-agent-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tf-acard {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 13px 11px 15px;
+  border-radius: var(--r-2);
+  background:
+    radial-gradient(ellipse 80% 70% at 100% 0%, color-mix(in srgb, var(--mc, var(--other)) 10%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 94%, var(--bg)) 0%, color-mix(in srgb, var(--panel) 96%, var(--bg)) 100%);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    border-color var(--dur-1),
+    box-shadow var(--dur-2);
+}
+
+/* Glowing left accent rail */
+.tf-acard::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--mc), color-mix(in srgb, var(--mc) 35%, transparent));
+  opacity: 0.72;
+  transition: opacity var(--dur-1);
+}
+
+.tf-acard.live {
+  border-color: color-mix(in srgb, var(--mc) 36%, var(--line));
+  box-shadow: 0 4px 20px -12px color-mix(in srgb, var(--mc) 65%, transparent);
+}
+
+.tf-acard.live::before {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--mc);
+}
+
+/* Animated top neon energy sweep on actively streaming cards */
+.tf-acard.streaming::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 55%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--mc), #ffffff, transparent);
+  opacity: 0.75;
+  animation: tfEdgeSweep 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.tf-acard:hover,
+.tf-acard:focus-visible {
+  transform: translateY(-1.5px);
+  border-color: color-mix(in srgb, var(--mc) 65%, var(--line-2));
+  box-shadow:
+    0 10px 24px -12px color-mix(in srgb, var(--mc) 65%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--mc) 22%, transparent);
+}
+
+.tf-acard:hover .tf-acard-go {
+  opacity: 1;
+  transform: translateX(2px);
+  color: var(--mc);
+}
+
+.tf-acard-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tf-acard-top-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.tf-acard-id {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tf-acard-id .tf-status-dot {
+  margin-top: 5px;
+}
+
+.tf-acard-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tf-acard-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tf-acard-sub {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tf-acard-go {
+  color: var(--muted);
+  opacity: 0.45;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    opacity var(--dur-1),
+    color var(--dur-1);
+}
+
+.tf-acard-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tf-acard-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--bg) 64%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.tf-acard-speed {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tf-acard-speed b {
+  font-size: var(--fs-md);
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.tf-acard-speed b.tf-hot {
+  color: var(--ok);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+.tf-acard-speed span {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.tf-acard-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tf-acard-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tf-acard-share-val {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tf-acard-share-val b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.tf-acard-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tf-acard-mix-lbl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+/* Compact Table View */
 .tf-table-wrap {
   overflow-x: auto;
 }
@@ -601,7 +1270,7 @@
 }
 
 .tf-table tbody tr.active {
-  background: color-mix(in srgb, var(--opus) 5%, transparent);
+  background: color-mix(in srgb, var(--opus) 6%, transparent);
 }
 
 .tf-table td {
@@ -634,17 +1303,22 @@
 }
 
 .tf-status-dot.st-running {
-  background: var(--run);
-  box-shadow: 0 0 6px var(--run);
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
 }
 .tf-status-dot.st-waiting {
   background: var(--warn);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--warn) 60%, transparent);
 }
 .tf-status-dot.st-done {
-  background: var(--ok);
+  background: var(--run);
 }
 .tf-status-dot.st-error {
   background: var(--err);
+  box-shadow: 0 0 6px var(--err);
+}
+.tf-status-dot.pulse {
+  animation: tfPulse 1.8s ease-in-out infinite;
 }
 
 .tf-anames {
@@ -672,27 +1346,33 @@
 }
 
 .tf-mchip {
-  --mc: var(--other);
   display: inline-block;
   padding: 2px 7px;
   border-radius: var(--r-pill);
   font-family: var(--font-mono);
   font-size: var(--fs-2xs);
-  color: var(--mc);
-  background: color-mix(in srgb, var(--mc) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mc) 32%, transparent);
+  color: var(--mc, var(--other));
+  background: color-mix(in srgb, var(--mc, var(--other)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mc, var(--other)) 34%, transparent);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 175px;
 }
 
 .tf-gchip {
-  display: inline-block;
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
   border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: var(--fs-2xs);
-  color: var(--text-2);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
+  color: var(--gc, var(--muted));
+  background: color-mix(in srgb, var(--gc, var(--muted)) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gc, var(--muted)) 28%, transparent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tf-share-col {
@@ -743,4 +1423,15 @@
 .ov-tps-pill.hot {
   color: var(--ok);
   border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-live-dot.on,
+  .tf-fam-dot.pulse,
+  .tf-status-dot.pulse,
+  .tf-wave-tip circle:first-child,
+  .tf-hero.live::before,
+  .tf-acard.streaming::after {
+    animation: none;
+  }
 }
