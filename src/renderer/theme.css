@@ -692,6 +692,10 @@ html.is-fullscreen .tb-inner {
 .titlebar .btn-icon:hover {
   color: var(--text);
 }
+.titlebar .btn-icon.on {
+  color: var(--opus);
+  background-color: var(--sel);
+}
 
 /* sidebar */
 .sidebar {
@@ -2225,6 +2229,20 @@ html[data-platform='darwin'] .mini {
 }
 .app.sidebar-right .sidebar-wrap {
   order: 2;
+}
+/* the page area: the current page, plus the token flow dock beside the session pages */
+.page-split {
+  display: flex;
+  height: 100%;
+}
+.page-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.page-split.dock-left .tf-dock {
+  order: -1;
 }
 .app.sidebar-right .sidebar {
   border-right: none;

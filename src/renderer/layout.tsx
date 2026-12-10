@@ -174,6 +174,12 @@ export function SidebarResizeHandle({ api }: { api: LayoutApi }) {
   return <div className={`rz rz-${edge} rz-sidebar`} onPointerDown={onDown} title="Drag to resize the session list" data-testid="resize-sidebar" />;
 }
 
+/** Resize handle on the token flow dock's inner edge (the dock sits on the side away from the session list). */
+export function DockResizeHandle({ edge, onDelta }: { edge: Edge; onDelta: (d: number) => void }) {
+  const onDown = useDragResize((dx, dy) => onDelta(resizeDelta(edge, dx, dy)));
+  return <div className={`rz rz-${edge}`} onPointerDown={onDown} title="Drag to resize the token flow panel" data-testid="resize-tf-dock" />;
+}
+
 // ---------- the panel grid ----------
 
 const PANEL_LABEL: Record<PanelId, string> = { mode: 'Mode & checklist', graph: 'Agent graph', log: 'Session log' };

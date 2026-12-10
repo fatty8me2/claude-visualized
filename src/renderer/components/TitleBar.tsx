@@ -36,7 +36,20 @@ function LiveBeat({ live, running, waiting }: { live: number; running: number; w
   );
 }
 
-export function TitleBar({ page, icon, onSettings, onLocal }: { page: string; icon: IconName; onSettings: () => void; onLocal: () => void }) {
+export function TitleBar({
+  page,
+  icon,
+  onSettings,
+  onLocal,
+  flowDock,
+}: {
+  page: string;
+  icon: IconName;
+  onSettings: () => void;
+  onLocal: () => void;
+  /** the token flow panel beside the session pages; absent on pages that can't show it */
+  flowDock?: { open: boolean; onToggle: () => void };
+}) {
   const sessions = useSessions();
   const liveList = (sessions ?? []).filter((x) => x.live && !x.offlineSince);
   const running = liveList.reduce((n, x) => n + (x.working ?? 0), 0);
@@ -60,6 +73,18 @@ export function TitleBar({ page, icon, onSettings, onLocal }: { page: string; ic
         <LiveBeat live={liveList.length} running={running} waiting={waiting} />
         <UsageMeters />
         <LocalChip onOpen={onLocal} />
+        {flowDock && (
+          <button
+            className={`btn-icon ghost ${flowDock.open ? 'on' : ''}`}
+            onClick={flowDock.onToggle}
+            aria-label="token flow panel"
+            aria-pressed={flowDock.open}
+            title={flowDock.open ? 'Hide the token flow panel' : 'Show token flow beside this page'}
+            data-testid="tb-flow-dock"
+          >
+            <Icon name="throughput" />
+          </button>
+        )}
         <button
           className="btn-icon ghost"
           data-tour="mini"

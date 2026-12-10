@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GOAL_INFO } from '@core/goal';
 import type { SessionView } from '@core/state';
 import { formatTokens } from '@core/summarize';
@@ -16,7 +16,7 @@ import { Icon } from './Icon';
 import { TokenFlowCanvas } from './TokenFlowCanvas';
 import '../tokenFlow.css';
 
-type Scope = 'all' | 'current';
+export type Scope = 'all' | 'current';
 type AgentSort = 'tps' | 'avg' | 'tokens';
 
 const WINDOWS: readonly { ms: ThroughputWindow; label: string }[] = [
@@ -107,16 +107,27 @@ function ModelCard({ m, metric }: { m: ModelFlowNode; metric: ThroughputMetric }
   );
 }
 
+/**
+ * The token flow page. Docked (beside "one session" / "all sessions") it starts on the scope of the page it sits next to and
+ * follows it when that page changes; the scope buttons still let you look at the other one.
+ */
 export function TokenFlowPage({
   currentSession,
   onShowAgent,
+  docked,
+  defaultScope = 'all',
+  onClose,
 }: {
   currentSession: SessionView | null;
   onShowAgent: (sessionId: string, agentId: string | null) => void;
+  docked?: boolean;
+  defaultScope?: Scope;
+  onClose?: () => void;
 }) {
   const overview = useOverview();
   const now = useNow(1000);
-  const [scope, setScope] = useState<Scope>('all');
+  const [scope, setScope] = useState<Scope>(defaultScope);
+  useEffect(() => setScope(defaultScope), [defaultScope]);
   const [metric, setMetric] = useState<ThroughputMetric>('out');
   const [windowMs, setWindowMs] = useState<ThroughputWindow>(30_000);
   const [destMode, setDestMode] = useState<DestMode>('goal');
@@ -152,27 +163,22 @@ export function TokenFlowPage({
   }
 
   return (
-    <div className="tf-page" data-testid="token-flow-page">
+    <div className={`tf-page ${docked ? 'tf-docked' : ''}`} data-testid={docked ? 'token-flow-dock' : 'token-flow-page'}>
       <div className="page-head">
         <h2>
           <Icon name="throughput" size="md" />
-          Token Flow &amp; Speed
+          {docked ? 'Token Flow' : <>Token Flow &amp; Speed</>}
         </h2>
         <span className="sub">
-          {flow.sessionCount} {flow.sessionCount === 1 ? 'session' : 'sessions'} · {flow.modelCount} {flow.modelCount === 1 ? 'model' : 'models'} · {flow.totalAgents}{' '}
-          {flow.totalAgents === 1 ? 'agent' : 'agents'}
+          {flow.sessionCount} {flow.sessionCount === 1 ? 'session' : 'sessions'} · {flow.modelCount} {flow.modelCount === 1 ? 'model' : 'models'} ·{' '}
+          {flow.totalAgents} {flow.totalAgents === 1 ? 'agent' : 'agents'}
         </span>
         <div className="actions tf-controls">
           <div className="tf-seg" role="group" aria-label="Scope">
             <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')} data-testid="tf-scope-all">
               all live
             </button>
-            <button
-              className={scope === 'current' ? 'on' : ''}
-              disabled={!currentSession}
-              onClick={() => setScope('current')}
-              data-testid="tf-scope-current"
-            >
+            <button className={scope === 'current' ? 'on' : ''} disabled={!currentSession} onClick={() => setScope('current')} data-testid="tf-scope-current">
               this session
             </button>
           </div>
@@ -207,6 +213,11 @@ export function TokenFlowPage({
               </button>
             ))}
           </div>
+          {onClose && (
+            <button className="btn-icon ghost" onClick={onClose} aria-label="close token flow" title="Close the token flow panel" data-testid="tf-dock-close">
+              <Icon name="close" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -264,7 +275,9 @@ export function TokenFlowPage({
           <div className="tf-sec-head">
             <div>
               <h3>Live Token Flow</h3>
-              <span className="tf-sec-sub">ribbon width = share of tokens · particle speed &amp; density = tok/s · hover to trace · click an agent to open</span>
+              <span className="tf-sec-sub">
+                ribbon width = share of tokens · particle speed &amp; density = tok/s · hover to trace · click an agent to open
+              </span>
             </div>
             <div className="tf-seg" role="group" aria-label="Destination grouping">
               <button className={destMode === 'goal' ? 'on' : ''} onClick={() => setDestMode('goal')} data-testid="tf-dest-goal">

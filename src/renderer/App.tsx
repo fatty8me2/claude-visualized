@@ -7,13 +7,16 @@ import { useUpdates } from './components/UpdatesSettings';
 import { UpdatePopup } from './components/UpdatePopup';
 import { useConfig, useHookServer, useInbox, useLiveState, useNow, usePeers, useSelected, useSessions } from './hooks';
 import { useToasts } from './state/toast';
-import { SidebarResizeHandle, usePanelLayout } from './layout';
+import { DockResizeHandle, SidebarResizeHandle, usePanelLayout } from './layout';
 import { useReplay } from './replay';
 import { useActiveOnly } from './state/activeOnly';
 import { useOnboarding } from './state/onboarding';
 import { useOpenSettings } from './state/openSettings';
 import { usePage } from './state/page';
 import { useSessionUi } from './state/sessionUi';
+import { DOCK_WIDTH, tokenFlowDock } from './state/tokenFlowDock';
+import { clamp } from '@core/panelLayout';
+import { TokenFlowPage } from './components/TokenFlowPage';
 import { PAGES } from './views/pages';
 import { TitleBar } from './components/TitleBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -34,6 +37,7 @@ export function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [activeOnly, setActiveOnly] = useActiveOnly();
   const [page, setPage] = usePage();
+  const [dock, setDock] = tokenFlowDock.use();
   const ui = useSessionUi(selected);
   const inbox = useInbox();
   const peers = usePeers();
@@ -82,10 +86,20 @@ export function App() {
   const loadingOther = !replay && !!view && view.id !== selected;
   const now = replay ? replay.now : wallNow;
   const current = PAGES.find((p) => p.id === page) ?? PAGES[0];
+  // token flow can sit beside the two session pages, scoped to whichever one is showing
+  const dockable = current.id === 'session' || current.id === 'overview';
+  const showDock = dockable && dock.open;
+  const dockSide = layout.sidebar.side === 'left' ? 'right' : 'left';
 
   return (
     <div className={`app sidebar-${layout.sidebar.side}`}>
-      <TitleBar page={current.label} icon={current.icon} onSettings={() => setShowSettings(true)} onLocal={() => setPage('local')} />
+      <TitleBar
+        page={current.label}
+        icon={current.icon}
+        onSettings={() => setShowSettings(true)}
+        onLocal={() => setPage('local')}
+        flowDock={dockable ? { open: dock.open, onToggle: () => setDock((d) => ({ ...d, open: !d.open })) } : undefined}
+      />
       <div className="sidebar-wrap" data-flip="sidebar" style={collapsed ? undefined : { width: layout.sidebar.width }}>
         <SessionList
           sessions={sessionList}
@@ -106,30 +120,51 @@ export function App() {
         />
         {!collapsed && <SidebarResizeHandle api={layoutApi} />}
       </div>
-      <ErrorBoundary key={current.id} label={current.label}>
-        {current.render({
-          selected,
-          haveSessions: sessionList ? sessionList.length > 0 : undefined,
-          openSession,
-          showAgent,
-          setPage,
-          openSettings: () => setShowSettings(true),
-          openSetup: () => openSetup(false),
-          activeOnly,
-          session: view
-            ? {
-                view,
-                summary: sessions.find((s) => s.id === view.id),
-                now,
-                replay: replayApi,
-                hookSrv,
-                layoutApi,
-                ui,
-                loading: loadingOther ? (sessions.find((s) => s.id === selected)?.title ?? 'session') : null,
-              }
-            : null,
-        })}
-      </ErrorBoundary>
+      <div className={`page-split dock-${dockSide}`}>
+        <div className="page-main">
+          <ErrorBoundary key={current.id} label={current.label}>
+            {current.render({
+              selected,
+              haveSessions: sessionList ? sessionList.length > 0 : undefined,
+              openSession,
+              showAgent,
+              setPage,
+              openSettings: () => setShowSettings(true),
+              openSetup: () => openSetup(false),
+              activeOnly,
+              session: view
+                ? {
+                    view,
+                    summary: sessions.find((s) => s.id === view.id),
+                    now,
+                    replay: replayApi,
+                    hookSrv,
+                    layoutApi,
+                    ui,
+                    loading: loadingOther ? (sessions.find((s) => s.id === selected)?.title ?? 'session') : null,
+                  }
+                : null,
+            })}
+          </ErrorBoundary>
+        </div>
+        {showDock && (
+          <aside className="tf-dock" style={{ width: dock.width }}>
+            <DockResizeHandle
+              edge={dockSide === 'right' ? 'left' : 'right'}
+              onDelta={(d) => setDock((cur) => ({ ...cur, width: clamp(cur.width + d, DOCK_WIDTH) }))}
+            />
+            <ErrorBoundary label="token flow">
+              <TokenFlowPage
+                docked
+                currentSession={view}
+                defaultScope={current.id === 'session' ? 'current' : 'all'}
+                onShowAgent={showAgent}
+                onClose={() => setDock((d) => ({ ...d, open: false }))}
+              />
+            </ErrorBoundary>
+          </aside>
+        )}
+      </div>
       <UpdatePopup
         updates={updates}
         enabled={config?.notifyUpdates ?? true}
