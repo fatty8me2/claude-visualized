@@ -86,6 +86,8 @@ export interface AgentNode {
   commands: string[];
   /** set on a Kiln run (a task Claude handed to the local model, src/core/kiln.ts) */
   kiln?: KilnInfo;
+  /** Kiln's decode tok/s of this agent's local model calls: the latest (and when it ended) and the running sum for the mean */
+  decode?: { last: number; at: number; sum: number; n: number };
 }
 
 export interface TodoItem {

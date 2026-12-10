@@ -28,7 +28,7 @@ export interface AgentRate {
   outTps: number;
   /** selected-window total tok/s */
   totalTps: number;
-  /** true when live rate falls back to Kiln's server-reported decode tok/s */
+  /** true when the output rate is Kiln's reported decode tok/s (a local model), not tokens over wall-clock time */
   kilnReported: boolean;
 }
 
@@ -81,6 +81,8 @@ export interface AgentFlowNode {
   cacheRead: number;
   cacheWrite: number;
   share: number;
+  /** 20 bins (3s each over the last 60s), tok/s per bin */
+  spark: number[];
 }
 
 export interface DestFlowNode {
@@ -158,7 +160,10 @@ function activeSpanSec(a: AgentNode, now: number): number {
 export function agentThroughput(a: AgentNode, now: number, windowMs: ThroughputWindow = DEFAULT_WINDOW_MS): AgentRate {
   const spanSec = activeSpanSec(a, now);
   const totalTok = totalAgentTokens(a);
-  const avgOutTps = a.kiln && a.kiln.tokensPerSec > 0 ? a.kiln.tokensPerSec : a.tokens.out / spanSec;
+  // a local model's output rate is Kiln's decode speed (output tokens over generation time), the number Kiln shows:
+  // tokens over the window would count prefill and tool time too
+  const decode = a.decode && a.decode.n > 0 ? a.decode : null;
+  const avgOutTps = decode ? decode.sum / decode.n : a.kiln && a.kiln.tokensPerSec > 0 ? a.kiln.tokensPerSec : a.tokens.out / spanSec;
   const avgTotalTps = totalTok / spanSec;
 
   const liveWindow = windowMs > 0 ? windowMs : DEFAULT_WINDOW_MS;
@@ -186,7 +191,12 @@ export function agentThroughput(a: AgentNode, now: number, windowMs: ThroughputW
   let liveTotalTps = winTotal / denomSec;
   let kilnReported = false;
 
-  if (liveOutTps === 0 && a.kiln && !a.kiln.finished && a.kiln.tokensPerSec > 0) {
+  if (decode && (winOut > 0 || decode.at >= cutoff)) {
+    // Kiln's latest call speed while the model is working (what its speed meter shows between calls)
+    liveTotalTps += decode.last - liveOutTps;
+    liveOutTps = decode.last;
+    kilnReported = true;
+  } else if (liveOutTps === 0 && a.kiln && !a.kiln.finished && a.kiln.tokensPerSec > 0) {
     liveOutTps = a.kiln.tokensPerSec;
     liveTotalTps = a.kiln.tokensPerSec;
     kilnReported = true;
@@ -365,7 +375,8 @@ export function computeTokenFlow(views: readonly SessionView[], now: number, opt
         activeAgents += 1;
       }
 
-      // Accumulate 1s timeline & 2s per-model sparkline from samples
+      // Accumulate 1s timeline, 2s per-model sparkline & 3s per-agent sparkline from samples
+      const agentSpark = new Array<number>(20).fill(0);
       if (a.tokenSamples) {
         for (const s of a.tokenSamples) {
           if (s.ts < timelineStart || s.ts > nowSec + 1000) continue;
@@ -375,6 +386,8 @@ export function computeTokenFlow(views: readonly SessionView[], now: number, opt
           timeline[secIdx] += val;
           const sparkIdx = Math.min(29, Math.floor(secIdx / 2));
           mAcc.spark[sparkIdx] += val / 2; // 2-second bin -> tok/s
+          const aSparkIdx = Math.min(19, Math.floor(secIdx / 3));
+          agentSpark[aSparkIdx] += val / 3; // 3-second bin -> tok/s
         }
       }
 
@@ -412,6 +425,7 @@ export function computeTokenFlow(views: readonly SessionView[], now: number, opt
         cacheRead: a.tokens.cacheRead,
         cacheWrite: a.tokens.cacheWrite,
         share: 0,
+        spark: agentSpark,
       };
       agents.push(aNode);
 

@@ -111,7 +111,15 @@ export type AgentEvent = Base &
         /** the task id a Kiln harness delegate_task call returned (src/core/harness.ts) */
         harnessTaskId?: string;
       }
-    | { k: 'usage'; msgId: string; usage: UsageNumbers }
+    | {
+        k: 'usage';
+        msgId: string;
+        usage: UsageNumbers;
+        /** a local model call (Kiln harness): output tokens / generation time, as Kiln reports it */
+        decodeTps?: number;
+        /** how long the call spent generating its output (the event time is its end) */
+        genMs?: number;
+      }
     | { k: 'agent.spawn'; spawn: SpawnInfo }
     | {
         k: 'agent.stop';

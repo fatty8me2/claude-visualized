@@ -444,6 +444,7 @@ export class HarnessSource {
           out: num(r.output_tokens),
           source: str(r.source),
           tps: num(r.decode_tps),
+          genMs: num(r.gen_ms),
         }));
         owner.usageCount = num(u.c);
         owner.usageMax = num(u.t);

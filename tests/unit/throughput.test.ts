@@ -57,6 +57,30 @@ describe('token throughput and flow', () => {
     expect(quietRate.avgOutTps).toBeGreaterThan(20);
   });
 
+  it("reports a local model's output rate as Kiln's decode tok/s and spreads its tokens over the generation time", () => {
+    const s = newSession('s-kiln');
+    const ref = { sessionId: 's-kiln', agentId: null };
+    const t0 = 1_700_000_000_000;
+    apply(s, { ts: t0, src: 'transcript', ref, k: 'model', model: 'kiln/qwen' });
+    // a call that prefilled for 8s and then generated 600 tokens in 2s (300 tok/s), and one at 200 tok/s
+    apply(s, { ts: t0 + 10_000, src: 'transcript', ref, k: 'usage', msgId: 'hx:1', usage: { in: 50_000, out: 600, cacheRead: 0, cacheWrite: 0 }, decodeTps: 300, genMs: 2000 });
+    const a = s.agents[MAIN];
+    expect(a.tokenSamples!.map((x) => x.out)).toEqual([300, 300, 0]);
+    expect(a.tokenSamples![2].in).toBe(50_000);
+    apply(s, { ts: t0 + 20_000, src: 'transcript', ref, k: 'usage', msgId: 'hx:2', usage: { in: 51_000, out: 100, cacheRead: 0, cacheWrite: 0 }, decodeTps: 200, genMs: 500 });
+    // the same record read again does not count twice
+    apply(s, { ts: t0 + 20_000, src: 'transcript', ref, k: 'usage', msgId: 'hx:2', usage: { in: 51_000, out: 100, cacheRead: 0, cacheWrite: 0 }, decodeTps: 200, genMs: 500 });
+
+    const rate = agentThroughput(a, t0 + 25_000, 30_000);
+    expect(rate.kilnReported).toBe(true);
+    expect(rate.liveOutTps).toBe(200);
+    expect(rate.avgOutTps).toBe(250);
+    // long quiet: no live rate, the mean stays
+    const quiet = agentThroughput(a, t0 + 90_000, 30_000);
+    expect(quiet.liveOutTps).toBe(0);
+    expect(quiet.avgOutTps).toBe(250);
+  });
+
   it('aggregates collective & individual tok/s by model, agent, and destination (where majority goes)', () => {
     const s = newSession('s3');
     const mainRef = { sessionId: 's3', agentId: null };
@@ -92,6 +116,9 @@ describe('token throughput and flow', () => {
     // Sankey links exist for both stages
     expect(flow.modelToAgent.length).toBe(2);
     expect(flow.agentToDest.length).toBe(2);
+    // Per-agent 20-bin sparklines are populated
+    expect(flow.topAgent?.spark).toHaveLength(20);
+    expect(flow.topAgent?.spark.some((v) => v > 0)).toBe(true);
 
     // Token-kind destination mode shows Cache read as majority of total tokens (2400 of 3550)
     const kindFlow = computeTokenFlow([toView(s)], now, { metric: 'total', windowMs: 30_000, destMode: 'kind' });

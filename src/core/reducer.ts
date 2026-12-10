@@ -17,6 +17,7 @@ import {
   type LogKind,
   type SessionState,
   type TodoItem,
+  type TokenSample,
 } from './state';
 import { summarizeTool, toolLabel } from './summarize';
 import { toolCategory } from './goal';
@@ -103,6 +104,23 @@ function pruneSeenTools(s: SessionState) {
     drop--;
   }
   i.seenCount = Object.keys(i.seenTools).length;
+}
+
+/** Add token deltas to an agent's 1s bucket (kept in time order, at most TOKEN_SAMPLES_CAP). */
+function addSample(samples: TokenSample[], bucketTs: number, out: number, inTok: number, cache: number) {
+  if (out <= 0 && inTok <= 0 && cache <= 0) return;
+  let i = samples.length - 1;
+  while (i >= 0 && samples[i].ts > bucketTs) i--;
+  if (i >= 0 && samples[i].ts === bucketTs) {
+    samples[i].out += out;
+    samples[i].in += inTok;
+    samples[i].cache += cache;
+    return;
+  }
+  // older than everything kept: out of the window already
+  if (i < 0 && samples.length >= TOKEN_SAMPLES_CAP) return;
+  samples.splice(i + 1, 0, { ts: bucketTs, out, in: inTok, cache });
+  if (samples.length > TOKEN_SAMPLES_CAP) samples.splice(0, samples.length - TOKEN_SAMPLES_CAP);
 }
 
 function recordKilnCall(s: SessionState, toolUseId: string, agentId: string, input: unknown, ts: number) {
@@ -422,24 +440,27 @@ export function apply(s: SessionState, e: AgentEvent): SessionState {
       const dCache = Math.max(0, e.usage.cacheRead + e.usage.cacheWrite - ((prev?.cacheRead ?? 0) + (prev?.cacheWrite ?? 0)));
       if (ts > 0 && (dOut > 0 || dIn > 0 || dCache > 0)) {
         const samples = (a.tokenSamples ??= []);
-        const bucketTs = Math.floor(ts / 1000) * 1000;
-        const last = samples[samples.length - 1];
-        if (last && last.ts === bucketTs) {
-          last.out += dOut;
-          last.in += dIn;
-          last.cache += dCache;
-        } else if (!last || bucketTs > last.ts) {
-          samples.push({ ts: bucketTs, out: dOut, in: dIn, cache: dCache });
-          if (samples.length > TOKEN_SAMPLES_CAP) samples.splice(0, samples.length - TOKEN_SAMPLES_CAP);
-        } else {
-          // out-of-order timestamp: merge into matching bucket if still in window
-          const hit = samples.find((x) => x.ts === bucketTs);
-          if (hit) {
-            hit.out += dOut;
-            hit.in += dIn;
-            hit.cache += dCache;
+        // a local model call says how long it generated: its output is spread over that span, so the live rate is its real speed
+        const span = e.genMs && e.genMs > 0 ? Math.min(e.genMs, TOKEN_SAMPLES_CAP * 1000) : 0;
+        if (span > 0 && dOut > 0) {
+          const from = ts - span;
+          for (let b = Math.floor(from / 1000) * 1000; b <= ts; b += 1000) {
+            const part = (dOut * (Math.min(ts, b + 1000) - Math.max(from, b))) / span;
+            if (part > 0) addSample(samples, b, part, 0, 0);
           }
+          addSample(samples, Math.floor(ts / 1000) * 1000, 0, dIn, dCache);
+        } else {
+          addSample(samples, Math.floor(ts / 1000) * 1000, dOut, dIn, dCache);
         }
+      }
+      if (!prev && e.decodeTps && e.decodeTps > 0) {
+        const d = (a.decode ??= { last: 0, at: 0, sum: 0, n: 0 });
+        if (ts >= d.at) {
+          d.last = e.decodeTps;
+          d.at = ts;
+        }
+        d.sum += e.decodeTps;
+        d.n++;
       }
       const ctx = e.usage.in + e.usage.cacheRead + e.usage.cacheWrite;
       // a Kiln run reports prompt tokens summed over all its requests: not a context size

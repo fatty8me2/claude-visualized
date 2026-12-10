@@ -129,6 +129,8 @@ export interface HxUsage {
   source: string;
   /** decode tokens per second, when measured */
   tps: number;
+  /** generation time in ms (first output token to the end), when measured */
+  genMs?: number;
 }
 
 export interface HxTodo {
@@ -440,7 +442,15 @@ function agentItems(c: AgentCtx, data: HxData, skipFirstUser: boolean): { items:
       push(`m:${u.id}`, { ts: u.ts, k: 'model', model });
       lastModel = model;
     }
-    if (u.in + u.out > 0) push(`u:${u.id}`, { ts: u.ts, k: 'usage', msgId: `hx:${u.id}`, usage: { in: u.in, out: u.out, cacheRead: 0, cacheWrite: 0 } });
+    if (u.in + u.out > 0)
+      push(`u:${u.id}`, {
+        ts: u.ts,
+        k: 'usage',
+        msgId: `hx:${u.id}`,
+        usage: { in: u.in, out: u.out, cacheRead: 0, cacheWrite: 0 },
+        ...(u.tps > 0 ? { decodeTps: u.tps } : {}),
+        ...(u.genMs && u.genMs > 0 ? { genMs: u.genMs } : {}),
+      });
   }
   return { items: byTime(items), open: [...open.values()] };
 }
