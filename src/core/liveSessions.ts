@@ -66,3 +66,11 @@ export function procUpdate(prev: SessionState['proc'], rec: LiveSession | undefi
   if (prev && prev.alive === rec.alive && prev.status === status) return null;
   return { alive: rec.alive, status };
 }
+
+/**
+ * Whether a session whose process is alive counts as live. An open terminal that has sat idle
+ * longer than liveMs (last activity or last status change) is just a forgotten tab, not a live session.
+ */
+export function procLive(status: string | undefined, lastActive: number, now: number, liveMs: number): boolean {
+  return status !== 'idle' || now - lastActive < liveMs;
+}

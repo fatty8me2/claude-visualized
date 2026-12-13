@@ -555,7 +555,8 @@ export class HarnessSource {
       .filter((t) => taskShown(t) && !this.claimed.has(t.id) && now - t.updatedAt < ORPHAN_MAX_AGE && !accounted(t))
       .slice(0, MAX_ORPHANS);
     const convs = this.convs.filter((c) => c.messages > 0);
-    const liveConv = (c: HxConversation) => c.status === 'running' || now - c.updatedAt < LIVE_MS;
+    // a conversation left 'running' by a Kiln that quit never finishes: trust the flag for an hour at most
+    const liveConv = (c: HxConversation) => now - c.updatedAt < (c.status === 'running' ? 60 * 60_000 : LIVE_MS);
     const liveTask = (t: HxTask) => !taskFinished(t) && now - t.updatedAt < LIVE_MS;
     const key = `${this.version}:${orphans.map((t) => t.id + liveTask(t)).join(',')}:${convs.map((c) => c.id + liveConv(c)).join(',')}`;
     if (key === this.summaryKey) return this.summaryCache;

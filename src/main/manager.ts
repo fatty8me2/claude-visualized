@@ -8,7 +8,7 @@ import { OverviewEncoder, ViewEncoder, type OverviewMsg, type ViewMsg } from '@c
 import { isRemoteId } from '@core/remote';
 import { orderByIds, stabilizeLiveIds } from '@core/sessionGroups';
 import { workCounts } from '@core/work';
-import { procUpdate, type LiveSession } from '@core/liveSessions';
+import { procLive, procUpdate, type LiveSession } from '@core/liveSessions';
 import { readLiveSessions } from './liveSessions';
 import { claudeHomes } from './paths';
 import { SessionIndexer, LIVE_MS } from './indexer';
@@ -577,8 +577,9 @@ export class SessionManager extends EventEmitter {
       const rec = this.registry.get(s.id);
       const alive = proc ? proc.alive : rec?.alive;
       if (alive !== undefined) {
-        s.live = alive;
-        s.procStatus = alive ? (proc?.status ?? rec?.status) : undefined;
+        const status = alive ? (proc?.status ?? rec?.status) : undefined;
+        s.live = alive && procLive(status, Math.max(s.mtime, rec?.statusUpdatedAt ?? 0), Date.now(), LIVE_MS);
+        s.procStatus = s.live ? status : undefined;
       } else s.procStatus = undefined;
     }
     this.syncLiveOrder();

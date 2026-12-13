@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { parseSessionRecord, pickLive, type LiveSession } from '@core/liveSessions';
+import { parseSessionRecord, pickLive, procLive, type LiveSession } from '@core/liveSessions';
 import { readLiveSessions } from '../../src/main/liveSessions';
 
 describe('parseSessionRecord', () => {
@@ -208,5 +208,18 @@ describe('readLiveSessions', () => {
     const map = readLiveSessions([tmp], () => false);
     const rec = map.get('dead-session');
     expect(rec?.alive).toBe(false);
+  });
+});
+
+describe('procLive', () => {
+  const MIN = 60_000;
+  it('keeps busy sessions live however old', () => {
+    expect(procLive('busy', 0, 3 * 24 * 60 * MIN, 10 * MIN)).toBe(true);
+  });
+  it('keeps recently idle sessions live', () => {
+    expect(procLive('idle', 100 * MIN, 105 * MIN, 10 * MIN)).toBe(true);
+  });
+  it('drops sessions idle past the live window', () => {
+    expect(procLive('idle', 0, 3 * 24 * 60 * MIN, 10 * MIN)).toBe(false);
   });
 });
